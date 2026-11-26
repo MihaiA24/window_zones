@@ -6,11 +6,13 @@
 ./scripts/test.sh
 ```
 
-What this verifies:
+This is the single command for every check; all three CI jobs (Linux, Windows,
+macOS) run it. What it verifies:
 
 - `cargo fmt --all -- --check` (formatting)
+- `CARGO_BUILD_WARNINGS=deny cargo check --locked --all-targets --all-features`: compiler strict mode. The allow-by-default rustc lints in `Cargo.toml` `[lints.rust]` are turned on, and every warning is an error. Needs Cargo 1.97 or newer.
+- `scripts/clippy-baseline.py check`: Clippy's default and `pedantic` lints (`[lints.clippy]`). It fails on any warning that `clippy-baseline.json` does not record for this platform. Clippy is required, not skipped.
 - `cargo test --locked` (unit + integration + doc tests)
-- `cargo clippy --locked --all-targets --all-features` (only if clippy is installed)
 - `bash -n` for every `scripts/**/*.sh` file, including sourced smoke modules and shell fixtures
 - `node --check gnome-extension/extension.js`
 - `gjs -m gnome-extension/tests/run.js` (GNOME Companion contract harness, only if `gjs` is installed)
@@ -28,6 +30,21 @@ Rust dispatcher. Neither requires a running compositor session.
 Windows/macOS keycode coverage shares one canonical mapping table; reload tests
 retain binding equality and subsequent dispatch checks. Their CI jobs share a
 non-fail-fast matrix while retaining the `windows` and `macos` check names.
+
+### Lint baseline
+
+`rust-toolchain.toml` pins the Rust release, because lint results change between
+releases. `clippy-baseline.json` records the pedantic warnings that predate the
+gate, per platform. A warning counts as recorded when its file, lint and trimmed
+source line match an entry, so moving code around is fine, but editing a line
+that carries a recorded warning makes it new. Fix new warnings; do not record them.
+
+After fixing recorded warnings, shrink the baseline with
+`scripts/clippy-baseline.py update`. It only removes entries. It lints Windows and
+macOS through `cargo clippy --target`, so run
+`rustup target add x86_64-pc-windows-gnu x86_64-apple-darwin` first, or pass
+just the OS you can lint (`update linux`). When you bump the toolchain, run
+`update --accept-new` and review the added entries in the diff.
 
 The KWin Node harness and Rust-launched captured-frame fixture share
 `kwin-script/tests/clock.js`. Verifier cleanup and native smoke share

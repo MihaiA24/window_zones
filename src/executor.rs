@@ -386,11 +386,8 @@ fn centered(window: Rect, area: Rect) -> Rect {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::collections::BTreeMap;
 
-    use crate::geometry::Rect;
     use crate::window_system::FakeWindowSystem;
-    use crate::{DisplayGeometry, ZoneDefinition};
 
     fn window_id() -> WindowId {
         WindowId::new("window")

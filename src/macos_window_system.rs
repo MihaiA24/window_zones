@@ -14,7 +14,6 @@ use crate::{
     DisplayGeometry, FocusedWindow, Rect, WindowId, WindowMove, WindowSystem, WindowSystemError,
 };
 use std::cell::{Cell, RefCell};
-use std::convert::TryFrom;
 const ACCESSIBILITY_HINT: &str =
     "allow Window Zones (or its terminal) in System Settings > Privacy & Security > Accessibility";
 
@@ -411,7 +410,7 @@ mod native {
             // SAFETY: CGPoint and CGSize each consist of two CGFloat (f64) fields.
             let valid = unsafe {
                 CFGetTypeID(value.raw()) == AXValueGetTypeID()
-                    && AXValueGetValue(value.raw(), kind, (&mut pair as *mut Pair).cast()) != 0
+                    && AXValueGetValue(value.raw(), kind, (&raw mut pair).cast()) != 0
             };
             if !valid {
                 return Err(WindowSystemError::Platform(
@@ -483,8 +482,8 @@ mod native {
                 };
                 // SAFETY: AXValueCreate copies the matching CGPoint/CGSize layouts.
                 let position =
-                    Value::owned(unsafe { AXValueCreate(1, (&position as *const Pair).cast()) });
-                let size = Value::owned(unsafe { AXValueCreate(2, (&size as *const Pair).cast()) });
+                    Value::owned(unsafe { AXValueCreate(1, (&raw const position).cast()) });
+                let size = Value::owned(unsafe { AXValueCreate(2, (&raw const size).cast()) });
                 // Resize first to release native zoom/tiling. Growth can clamp at
                 // the old origin, so complete that resize only after moving.
                 self.set(window, Attribute::Size, size.raw(), id)?;

@@ -76,7 +76,7 @@ impl NativeTap {
                 0, // kCGEventTapOptionDefault: configured presses may be consumed
                 (1 << KEY_DOWN) | (1 << KEY_UP) | (1 << FLAGS_CHANGED),
                 tap_callback,
-                (context as *mut CallbackContext).cast(),
+                (&raw mut *context).cast(),
             )
         };
         if port.is_null() {
@@ -340,14 +340,8 @@ mod tests {
             CGEventSetFlags(event, flags);
             CGEventSetIntegerValueField(event, AUTOREPEAT_FIELD, i64::from(repeat));
         }
-        let result = unsafe {
-            tap_callback(
-                null_mut(),
-                event_type,
-                event,
-                (context as *mut CallbackContext).cast(),
-            )
-        };
+        let result =
+            unsafe { tap_callback(null_mut(), event_type, event, (&raw mut *context).cast()) };
         unsafe { CFRelease(event) };
         result.is_null()
     }
@@ -470,7 +464,7 @@ mod tests {
                     null_mut(),
                     notification,
                     null_mut(),
-                    (&mut *context as *mut CallbackContext).cast(),
+                    (&raw mut *context).cast(),
                 );
             }
             assert!(unsafe { CGEventTapIsEnabled(tap.port) });

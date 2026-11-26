@@ -2,8 +2,6 @@ use crate::{
     DisplayGeometry, FocusedWindow, Rect, WindowId, WindowMove, WindowSystem, WindowSystemError,
 };
 
-use std::convert::TryFrom;
-
 mod hotkeys;
 pub use hotkeys::X11HotkeySystem;
 
@@ -62,11 +60,7 @@ impl X11WindowSystem {
                 ))
             })?;
 
-        let Some(raw) = reply
-            .value32()
-            .and_then(|mut values| values.next())
-            .map(|window| window as Window)
-        else {
+        let Some(raw) = reply.value32().and_then(|mut values| values.next()) else {
             return Ok(None);
         };
 
@@ -468,7 +462,7 @@ fn monitor_to_display(index: usize, monitor: MonitorInfo) -> DisplayGeometry {
     )
 }
 
-fn monitor_id(name_atom: x11rb::protocol::xproto::Atom) -> Option<String> {
+fn monitor_id(name_atom: xproto::Atom) -> Option<String> {
     if name_atom == 0 {
         None
     } else {

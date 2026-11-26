@@ -130,7 +130,7 @@ fn a_failed_surface_ends_the_session_before_queued_actions_run() {
         instructions,
         true,
     );
-    assert_eq!(exit, std::process::ExitCode::FAILURE);
+    assert_eq!(exit, ExitCode::FAILURE);
     assert!(runtime.window_system.last_move().is_none());
     fs::remove_file(config_path).unwrap();
 }

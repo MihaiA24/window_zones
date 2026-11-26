@@ -122,8 +122,8 @@ impl WindowsWindowSystem {
                 DwmGetWindowAttribute(
                     hwnd,
                     DWMWA_EXTENDED_FRAME_BOUNDS,
-                    (&mut rect as *mut RECT).cast(),
-                    std::mem::size_of::<RECT>() as u32,
+                    (&raw mut rect).cast(),
+                    size_of::<RECT>() as u32,
                 )
             } else {
                 GetWindowRect(hwnd, &mut rect)
@@ -153,7 +153,7 @@ impl WindowsWindowSystem {
         }
         let monitor = unsafe { MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) };
         let mut info = MONITORINFO {
-            cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+            cbSize: size_of::<MONITORINFO>() as u32,
             ..Default::default()
         };
         if !unsafe { GetMonitorInfoW(monitor, &mut info) }.as_bool() {
@@ -214,7 +214,7 @@ impl WindowSystem for WindowsWindowSystem {
                 HDC::default(),
                 None,
                 Some(monitor_enum_callback),
-                LPARAM(&mut displays as *mut _ as isize),
+                LPARAM((&raw mut displays) as isize),
             )
         };
 
@@ -348,11 +348,11 @@ extern "system" fn monitor_enum_callback(
     _hdc: HDC,
     _rect: *mut RECT,
     lparam: LPARAM,
-) -> windows::Win32::Foundation::BOOL {
+) -> BOOL {
     let displays = unsafe { &mut *(lparam.0 as *mut Vec<DisplayGeometry>) };
     let mut info = MONITORINFOEXW {
         monitorInfo: MONITORINFO {
-            cbSize: std::mem::size_of::<MONITORINFOEXW>() as u32,
+            cbSize: size_of::<MONITORINFOEXW>() as u32,
             ..Default::default()
         },
         ..Default::default()
@@ -365,7 +365,7 @@ extern "system" fn monitor_enum_callback(
             .position(|character| *character == 0)
             .unwrap_or(info.szDevice.len());
         if len == 0 {
-            return windows::Win32::Foundation::BOOL(0);
+            return BOOL(0);
         }
 
         let id = String::from_utf16_lossy(&info.szDevice[..len]);
@@ -380,7 +380,7 @@ extern "system" fn monitor_enum_callback(
         }
     }
 
-    windows::Win32::Foundation::BOOL(1)
+    BOOL(1)
 }
 
 /// Translate a visible-frame target into a Win32 outer-frame target.

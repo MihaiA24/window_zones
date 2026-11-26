@@ -1041,17 +1041,17 @@ mod tests {
                 .unwrap();
         };
         while observer.poll_for_event().unwrap().is_some() {}
-        inject(x11rb::protocol::xproto::KEY_PRESS_EVENT, ctrl);
+        inject(KEY_PRESS_EVENT, ctrl);
         assert_eq!(
             u16::from(observer.query_pointer(root).unwrap().reply().unwrap().mask) & 4,
             4,
             "XTEST input must reach this X server; use Xvfb or rootful XWayland without the EI portal"
         );
-        inject(x11rb::protocol::xproto::KEY_PRESS_EVENT, f8);
-        inject(x11rb::protocol::xproto::KEY_PRESS_EVENT, f8); // No release: detectable repeat is suppressed.
+        inject(KEY_PRESS_EVENT, f8);
+        inject(KEY_PRESS_EVENT, f8); // No release: detectable repeat is suppressed.
         thread::sleep(Duration::from_millis(900)); // Exercise server-generated auto-repeat too.
-        inject(x11rb::protocol::xproto::KEY_RELEASE_EVENT, f8);
-        inject(x11rb::protocol::xproto::KEY_RELEASE_EVENT, ctrl);
+        inject(KEY_RELEASE_EVENT, f8);
+        inject(KEY_RELEASE_EVENT, ctrl);
         let next_pressed = |listener: &mut X11HotkeySystem| {
             let deadline = Instant::now() + Duration::from_secs(2);
             loop {

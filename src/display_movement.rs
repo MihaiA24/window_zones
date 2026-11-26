@@ -55,7 +55,7 @@ fn clamp_position(value: i32, min: i32, max: i32) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::zones::{BuiltInZone, rect_for_built_in_zone};
+    use crate::zones::BuiltInZone;
 
     #[test]
     fn preserves_recognized_zone_when_moving_between_displays() {

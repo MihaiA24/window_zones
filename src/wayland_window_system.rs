@@ -902,8 +902,6 @@ impl HyprMonitor {
 mod tests {
     use super::*;
 
-    use std::ffi::OsString;
-
     #[test]
     fn non_wayland_session_returns_session_error() {
         let error = resolve_wayland_backend_with_env(|name| {

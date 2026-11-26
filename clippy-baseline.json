@@ -1,0 +1,1060 @@
+{
+  "linux": {
+    "src/application/backends/selection.rs": {
+      "clippy::doc_markdown": {
+        "/// session it would only reach XWayland windows.": 1
+      },
+      "clippy::unnecessary_debug_formatting": {
+        "SessionIdentity::Unresolved(format!(\"unrecognized XDG_SESSION_TYPE={value:?}\"))": 1
+      }
+    },
+    "src/application/cli/init.rs": {
+      "clippy::items_after_statements": {
+        "static NEXT_TEMP: AtomicUsize = AtomicUsize::new(0);": 1
+      },
+      "clippy::needless_continue": {
+        "Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,": 1
+      }
+    },
+    "src/application/cli/mod.rs": {
+      "clippy::implicit_clone": {
+        "*hotkey = arg.to_string();": 1
+      },
+      "clippy::too_many_lines": {
+        "fn parse_args_from_inputs(args: &[String]) -> ParseStatus {": 1
+      }
+    },
+    "src/application/notifications.rs": {
+      "clippy::unchecked_time_subtraction": {
+        "let before_grace = outage.tick(start + HOTKEY_OUTAGE_GRACE - Duration::from_secs(1));": 1,
+        "start + HOTKEY_OUTAGE_GRACE - Duration::from_secs(1),": 1
+      }
+    },
+    "src/application/ownership.rs": {
+      "clippy::doc_markdown": {
+        "/// Exit status when another instance already owns the hotkeys (EX_TEMPFAIL);": 1
+      }
+    },
+    "src/application/session/local_dispatch/deadline_tests.rs": {
+      "clippy::unchecked_time_subtraction": {
+        "deadline: Instant::now() - Duration::from_secs(1),": 1
+      }
+    },
+    "src/application/session/local_dispatch/mod.rs": {
+      "clippy::large_stack_arrays": {
+        "let mut bytes = [0; MAX_RESPONSE + 1];": 1
+      },
+      "clippy::needless_pass_by_value": {
+        "fn send_response(socket: &UnixDatagram, client: &Path, response: Response) {": 1
+      },
+      "clippy::struct_field_names": {
+        "socket_identity: Option<(u64, u64)>,": 1
+      }
+    },
+    "src/application/session/local_dispatch/session_tests.rs": {
+      "clippy::large_stack_arrays": {
+        "let mut response = [0; MAX_RESPONSE];": 1
+      }
+    },
+    "src/application/session/mod.rs": {
+      "clippy::needless_pass_by_value": {
+        "config_path: Option<PathBuf>,": 1
+      }
+    },
+    "src/application/session/runner.rs": {
+      "clippy::needless_pass_by_value": {
+        "instructions: mpsc::Receiver<RuntimeRequest>,": 1
+      },
+      "clippy::too_many_lines": {
+        "pub(super) fn run_runtime(": 1
+      }
+    },
+    "src/application/session/startup.rs": {
+      "clippy::map_unwrap_or": {
+        "let runtime_dir = get_env(\"XDG_RUNTIME_DIR\")": 1
+      },
+      "clippy::used_underscore_binding": {
+        "_lock.as_ref().expect(\"live session holds instance lock\"),": 1
+      }
+    },
+    "src/application/surfaces/status.rs": {
+      "clippy::map_unwrap_or": {
+        "app.config_path()": 1
+      }
+    },
+    "src/application/surfaces/tui.rs": {
+      "clippy::map_unwrap_or": {
+        "app.config_path()": 1
+      }
+    },
+    "src/config.rs": {
+      "clippy::assert_is_empty": {
+        "assert!(config.bindings.is_empty());": 1
+      },
+      "clippy::explicit_iter_loop": {
+        "for binding in bindings.iter_mut() {": 2
+      },
+      "clippy::missing_errors_doc": {
+        "pub fn normalize_hotkey(input: &str) -> Result<String, BindingValidationError> {": 1,
+        "pub fn parse_config(input: &str) -> Result<AppConfig, ConfigError> {": 1,
+        "pub fn validate_and_normalize_app_config(": 1,
+        "pub fn validate_and_normalize_bindings(": 1
+      },
+      "clippy::must_use_candidate": {
+        "pub fn starter_config(chord: &str) -> String {": 1
+      }
+    },
+    "src/cosmic_integration.rs": {
+      "clippy::missing_errors_doc": {
+        "pub fn capabilities(&self) -> Result<Vec<String>, WindowSystemError> {": 1
+      },
+      "clippy::must_use_candidate": {
+        "pub fn new() -> Self {": 1
+      }
+    },
+    "src/dispatcher.rs": {
+      "clippy::assert_is_empty": {
+        "assert!(fake.moves.is_empty());": 1
+      },
+      "clippy::missing_errors_doc": {
+        "pub fn dispatch_hotkey<W: WindowSystem>(": 1
+      }
+    },
+    "src/display_movement.rs": {
+      "clippy::cast_lossless": {
+        "((length as f64 / source_length as f64) * target_length as f64).round() as u32": 3,
+        "let rel_x = (current.x - source.x) as f64 / source.width as f64;": 2,
+        "let rel_y = (current.y - source.y) as f64 / source.height as f64;": 2,
+        "let unclamped_x = target.x + (rel_x * target.width as f64).round() as i32;": 1,
+        "let unclamped_y = target.y + (rel_y * target.height as f64).round() as i32;": 1
+      },
+      "clippy::cast_possible_truncation": {
+        "((length as f64 / source_length as f64) * target_length as f64).round() as u32": 1,
+        "let unclamped_x = target.x + (rel_x * target.width as f64).round() as i32;": 1,
+        "let unclamped_y = target.y + (rel_y * target.height as f64).round() as i32;": 1
+      },
+      "clippy::cast_possible_wrap": {
+        "let x = clamp_position(unclamped_x, target.x, target.right() - width as i32);": 1,
+        "let y = clamp_position(unclamped_y, target.y, target.bottom() - height as i32);": 1
+      },
+      "clippy::cast_sign_loss": {
+        "((length as f64 / source_length as f64) * target_length as f64).round() as u32": 1
+      },
+      "clippy::must_use_candidate": {
+        "pub fn move_window_to_display(": 1
+      }
+    },
+    "src/executor.rs": {
+      "clippy::assert_is_empty": {
+        "assert!(fake.moves.is_empty());": 6
+      },
+      "clippy::cast_possible_wrap": {
+        "area.x + ((area.width - width) / 2) as i32,": 1,
+        "area.y + ((area.height - height) / 2) as i32,": 1
+      },
+      "clippy::implicit_clone": {
+        "zone: zone.to_string(),": 1
+      },
+      "clippy::missing_errors_doc": {
+        "pub fn execute_action<W: WindowSystem>(": 1
+      }
+    },
+    "src/geometry.rs": {
+      "clippy::must_use_candidate": {
+        "pub const fn new(x: i32, y: i32, width: u32, height: u32) -> Self {": 1,
+        "pub fn bottom(self) -> i32 {": 1,
+        "pub fn nearly_equals(self, other: Self, tolerance_px: u32) -> bool {": 1,
+        "pub fn right(self) -> i32 {": 1
+      }
+    },
+    "src/gnome_integration.rs": {
+      "clippy::assert_is_empty": {
+        "assert!(": 2,
+        "assert!(state.moves.is_empty());": 1,
+        "assert!(state.registered_hotkeys.is_empty());": 1
+      },
+      "clippy::cast_lossless": {
+        "\"observed\": [constrained.x, constrained.y, constrained.width as i64, constrained.height as i64],": 2,
+        "\"observed\": [partial_restore.x, partial_restore.y, partial_restore.width as i64, partial_restore.height as i64],": 2
+      },
+      "clippy::items_after_statements": {
+        "struct PartialMovePayload {": 1
+      },
+      "clippy::missing_errors_doc": {
+        "pub fn capabilities(&self) -> Result<Vec<String>, GnomeIntegrationError> {": 1
+      },
+      "clippy::missing_fields_in_debug": {
+        "impl fmt::Debug for GnomeHotkeySystem {": 1
+      },
+      "clippy::missing_panics_doc": {
+        "pub fn capabilities(&self) -> Result<Vec<String>, GnomeIntegrationError> {": 1
+      },
+      "clippy::must_use_candidate": {
+        "pub fn new() -> Self {": 2
+      },
+      "clippy::needless_continue": {
+        "Ok(true) => continue,": 1
+      },
+      "clippy::needless_pass_by_value": {
+        "fn classify_dbus_error(error: dbus::Error) -> GnomeIntegrationError {": 1
+      },
+      "clippy::too_many_lines": {
+        "fn start_companion(&mut self) {": 1
+      },
+      "clippy::unreadable_literal": {
+        "(\"window_id\", serde_json::json!(4294967301_u64)),": 1,
+        "(4294967301, -1900, 20, 300, 400),": 2,
+        "assert_eq!(state.moves, vec![(4294967301, -123, 456, 777, 888)]);": 1,
+        "focused: Some((4294967301, -300, -20, 801, 602)),": 1,
+        "serde_json::json!([-100, -20, 4294967296_u64, 700]),": 1,
+        "serde_json::json!([2147483648_i64, -20, 900, 700]),": 1
+      }
+    },
+    "src/hotkey_system.rs": {
+      "clippy::missing_errors_doc": {
+        "fn next_hotkey(&mut self) -> Result<Option<HotkeyEvent>, HotkeySystemError>;": 1,
+        "fn register_hotkeys(&mut self, hotkeys: &[String]) -> Result<(), HotkeySystemError>;": 1
+      }
+    },
+    "src/kwin_integration/client.rs": {
+      "clippy::cast_possible_truncation": {
+        "if !(CALL_TIMEOUT.as_millis() as u64..=MAX_REQUEST_TIMEOUT_MS).contains(&timeout_ms) {": 1
+      },
+      "clippy::missing_errors_doc": {
+        "pub fn capabilities(&self) -> Result<Vec<String>, KwinIntegrationError> {": 1
+      },
+      "clippy::missing_fields_in_debug": {
+        "impl fmt::Debug for KwinHotkeySystem {": 1
+      },
+      "clippy::must_use_candidate": {
+        "pub fn new() -> Self {": 2
+      }
+    },
+    "src/kwin_integration/companion.rs": {
+      "clippy::cast_possible_truncation": {
+        "(id, budget.as_millis() as u64)": 1
+      }
+    },
+    "src/kwin_integration/kglobalaccel.rs": {
+      "clippy::map_unwrap_or": {
+        "winner.get(1).map(String::as_str).unwrap_or(\"none\")": 1
+      },
+      "clippy::needless_pass_by_value": {
+        "hotkey: String,": 1
+      }
+    },
+    "src/kwin_integration/protocol.rs": {
+      "clippy::cast_possible_truncation": {
+        "pub(super) const MAX_REQUEST_TIMEOUT_MS: u64 = u32::MAX as u64 * CALL_TIMEOUT.as_millis() as u64;": 1
+      },
+      "clippy::needless_pass_by_value": {
+        "pub(super) fn classify_dbus_error(error: dbus::Error) -> KwinIntegrationError {": 1
+      }
+    },
+    "src/kwin_integration/server.rs": {
+      "clippy::ignored_unit_patterns": {
+        ".map_err(|_| \"send deferred KWin NextRequest reply\".to_string())?;": 1
+      },
+      "clippy::missing_errors_doc": {
+        "pub fn run_kwin_companion_service() -> Result<(), KwinCompanionServiceError> {": 1
+      },
+      "clippy::too_many_lines": {
+        "pub fn run_kwin_companion_service() -> Result<(), KwinCompanionServiceError> {": 1
+      }
+    },
+    "src/kwin_integration/test_bus.rs": {
+      "clippy::assert_is_empty": {
+        "assert!(!address.is_empty());": 1
+      },
+      "clippy::cast_possible_truncation": {
+        "* CALL_TIMEOUT.as_millis() as u64;": 3
+      },
+      "clippy::map_unwrap_or": {
+        "let (error_name, message) = request_error": 1
+      },
+      "clippy::semicolon_if_nothing_returned": {
+        "state.registered_hotkeys = hotkeys": 1
+      },
+      "clippy::too_many_lines": {
+        "fn start_companion(&mut self) {": 1
+      }
+    },
+    "src/kwin_integration/tests/adapters.rs": {
+      "clippy::assert_is_empty": {
+        "bus.update_state(|state| assert!(state.moves.is_empty()));": 1,
+        "bus.update_state(|state| assert!(state.registered_hotkeys.is_empty()));": 1
+      },
+      "clippy::cast_lossless": {
+        "\"observed\": [observed.x, observed.y, observed.width as i64, observed.height as i64],": 2
+      },
+      "clippy::too_many_lines": {
+        "fn queued_moves_complete_for_independent_clients() {": 1
+      },
+      "clippy::unreadable_literal": {
+        "(\"observed\", serde_json::json!([0, 40, 4294967296_u64, 860])),": 1
+      }
+    },
+    "src/kwin_integration/tests/companion.rs": {
+      "clippy::assert_is_empty": {
+        "assert!(state.registered_hotkeys.is_empty());": 1
+      },
+      "clippy::too_many_lines": {
+        "fn disconnected_controller_leaves_other_clients_work_and_results_intact() {": 1,
+        "fn real_service_hotkey_polling_never_claims_controller() {": 1
+      },
+      "clippy::unchecked_time_subtraction": {
+        "state.last_seen = Some(Instant::now() - COMPANION_HEARTBEAT_TIMEOUT - Duration::from_secs(1));": 1
+      }
+    },
+    "src/logging.rs": {
+      "clippy::missing_errors_doc": {
+        "pub fn check_log_path(log: &Path, config: &Path) -> io::Result<()> {": 1
+      },
+      "clippy::must_use_candidate": {
+        "pub fn new(path: &Path, session: &'static str) -> Self {": 1
+      },
+      "clippy::uninlined_format_args": {
+        "log.log(format_args!(\"{}\", PanicsWhenFormatted));": 1
+      }
+    },
+    "src/runtime.rs": {
+      "clippy::assert_is_empty": {
+        "assert!(": 1,
+        "assert!(app.config().bindings.is_empty());": 2,
+        "assert!(duplicate_app.config().bindings.is_empty());": 1,
+        "assert!(early.is_empty());": 1,
+        "assert!(hotkey_system.registered.is_empty());": 1,
+        "assert!(hotkeys.registered.is_empty());": 1,
+        "assert!(later.is_empty());": 2,
+        "assert!(repeated.is_empty());": 1,
+        "assert!(retried.is_empty());": 1,
+        "assert!(too_soon.is_empty());": 1
+      },
+      "clippy::doc_markdown": {
+        "/// Startup always produces an App. A missing config uses an empty AppConfig;": 1,
+        "/// discovery, read, and parse failures remain inspectable through config_state.": 1
+      },
+      "clippy::missing_errors_doc": {
+        "pub fn default_config_path() -> Result<PathBuf, ConfigPathError> {": 1,
+        "pub fn dispatch_next_hotkey<W: WindowSystem, H: HotkeySystem>(": 1,
+        "pub fn enable_perf_log(&mut self, path: impl AsRef<Path>) -> io::Result<()> {": 1
+      },
+      "clippy::must_use_candidate": {
+        "pub fn start() -> Self {": 1
+      },
+      "clippy::option_option": {
+        "last_config_signature: Option<Option<ConfigFileSignature>>,": 1
+      },
+      "clippy::semicolon_if_nothing_returned": {
+        "logger.log(format_args!(\"dispatch {hotkey} failed: {error}\"))": 1
+      },
+      "clippy::used_underscore_binding": {
+        "Platform::Linux => Ok(_get_env(\"XDG_CONFIG_HOME\")": 1,
+        "Platform::MacOS => Ok(_get_env(\"HOME\")": 1,
+        "Platform::Windows => Ok(_get_env(\"APPDATA\")": 1,
+        "_get_env(\"HOME\")": 1
+      }
+    },
+    "src/wayland_window_system.rs": {
+      "clippy::cast_possible_truncation": {
+        "let mut height = (f64::from(self.height) / self.scale).round() as u32;": 1,
+        "let mut width = (f64::from(self.width) / self.scale).round() as u32;": 1
+      },
+      "clippy::cast_sign_loss": {
+        "let mut height = (f64::from(self.height) / self.scale).round() as u32;": 1,
+        "let mut width = (f64::from(self.width) / self.scale).round() as u32;": 1
+      },
+      "clippy::format_push_string": {
+        "message.push_str(&format!(\": {stderr}\"));": 1
+      },
+      "clippy::missing_errors_doc": {
+        "pub fn resolve_wayland_backend() -> Result<WaylandBackend, WindowSystemError> {": 1
+      },
+      "clippy::must_use_candidate": {
+        "pub fn new(compositor: ScriptedCompositor) -> Self {": 1
+      },
+      "clippy::redundant_closure_for_method_calls": {
+        ".and_then(|value| value.to_str().map(|value| value.to_ascii_lowercase()))": 1
+      },
+      "clippy::unnested_or_patterns": {
+        "Some(\"con\") | Some(\"floating_con\")": 2,
+        "|| matches!(node.floating.as_deref(), Some(\"auto_on\") | Some(\"user_on\"));": 1
+      }
+    },
+    "src/window_system.rs": {
+      "clippy::missing_errors_doc": {
+        "fn displays(&self) -> Result<Vec<DisplayGeometry>, WindowSystemError>;": 1,
+        "fn focused_window(&self) -> Result<Option<FocusedWindow>, WindowSystemError>;": 1,
+        "fn move_window(&mut self, window_move: &WindowMove) -> Result<(), WindowSystemError>;": 1,
+        "fn transition_metrics(&self) -> Result<Option<TransitionMetrics>, WindowSystemError> {": 1
+      },
+      "clippy::must_use_candidate": {
+        "pub fn as_str(&self) -> &str {": 1,
+        "pub fn new(id: WindowId, geometry: Rect) -> Self {": 1,
+        "pub fn new(window: WindowId, target: Rect) -> Self {": 1
+      }
+    },
+    "src/windows_window_system.rs": {
+      "clippy::if_not_else": {
+        "Err(if observed != before {": 1
+      }
+    },
+    "src/x11_window_system.rs": {
+      "clippy::cast_possible_truncation": {
+        "(bottom_edge - top_edge).max(0) as u32,": 1,
+        "(right_edge - left_edge).max(0) as u32,": 1,
+        "left_edge as i32,": 1,
+        "top_edge as i32,": 1
+      },
+      "clippy::cast_sign_loss": {
+        "(bottom_edge - top_edge).max(0) as u32,": 1,
+        "(right_edge - left_edge).max(0) as u32,": 1
+      },
+      "clippy::doc_markdown": {
+        "/// RandR monitor usable areas, with EWMH dock/panel reservations removed.": 1
+      },
+      "clippy::if_not_else": {
+        "return Err(if observed != before {": 1
+      },
+      "clippy::manual_let_else": {
+        "let window = match Self::active_window_id(&conn, root)? {": 1
+      },
+      "clippy::map_unwrap_or": {
+        "Ok(reply": 1
+      },
+      "clippy::must_use_candidate": {
+        "pub fn new() -> Self {": 1
+      },
+      "clippy::needless_pass_by_value": {
+        "fn monitor_to_display(index: usize, monitor: MonitorInfo) -> DisplayGeometry {": 1,
+        "fn window_reply_error(window: Window, operation: &str, error: ReplyError) -> WindowSystemError {": 1
+      },
+      "clippy::redundant_closure_for_method_calls": {
+        ".map(|values| values.collect())": 1
+      },
+      "clippy::too_many_lines": {
+        "fn move_window(&mut self, window_move: &WindowMove) -> Result<(), WindowSystemError> {": 1
+      }
+    },
+    "src/x11_window_system/hotkeys.rs": {
+      "clippy::cast_possible_truncation": {
+        "group_info: symbols.len() as u8 / width,": 1
+      },
+      "clippy::default_trait_access": {
+        "Default::default()": 2
+      },
+      "clippy::items_after_statements": {
+        "use x11rb::protocol::xproto::{KEY_PRESS_EVENT, KEY_RELEASE_EVENT};": 1
+      },
+      "clippy::must_use_candidate": {
+        "pub fn new() -> Self {": 1
+      },
+      "clippy::needless_pass_by_value": {
+        "commands: Receiver<Command>,": 1,
+        "events: Sender<HotkeyEvent>,": 1
+      },
+      "clippy::redundant_closure_for_method_calls": {
+        ".and_then(|cookie| cookie.check());": 1
+      },
+      "clippy::too_many_lines": {
+        "fn grabs_for_mapping(": 1,
+        "fn x11_real_server_grabs_are_exclusive_atomic_and_released() {": 1,
+        "fn x11_real_server_remaps_accepted_grabs_and_fails_closed_on_conflict() {": 1
+      }
+    },
+    "src/zones.rs": {
+      "clippy::cast_possible_truncation": {
+        "let to_pixel = |percent: u32| (u64::from(dimension) * u64::from(percent.min(100)) / 100) as u32;": 1
+      },
+      "clippy::cast_possible_wrap": {
+        "Rect::new(area.right() - width as i32, area.y, width, area.height)": 1,
+        "Rect::new(area.x, area.bottom() - height as i32, area.width, height)": 1,
+        "area.x + left_third_width as i32,": 1,
+        "area.x + left_width as i32,": 1
+      },
+      "clippy::must_use_candidate": {
+        "pub fn built_in_zone_from_name(name: &str) -> Option<BuiltInZone> {": 1,
+        "pub fn rect_for_built_in_zone(zone: BuiltInZone, usable_area: Rect) -> Rect {": 1,
+        "pub fn rect_for_zone(": 1,
+        "pub fn rect_in_area(&self, usable_area: Rect) -> Rect {": 1
+      }
+    },
+    "tests/logging.rs": {
+      "clippy::assert_is_empty": {
+        "assert!(!address.trim().is_empty());": 1
+      },
+      "clippy::needless_pass_by_value": {
+        "fn assert_startup_failure(result: Output, expected: &str) {": 1
+      }
+    }
+  },
+  "macos": {
+    "src/application/backends/selection.rs": {
+      "clippy::unnecessary_wraps": {
+        "pub(in crate::application) fn resolve_runtime_backend(": 1
+      }
+    },
+    "src/application/backends/window_system.rs": {
+      "clippy::match_wildcard_for_single_variants": {
+        "_ => None,": 1
+      }
+    },
+    "src/application/cli/init.rs": {
+      "clippy::items_after_statements": {
+        "static NEXT_TEMP: AtomicUsize = AtomicUsize::new(0);": 1
+      },
+      "clippy::needless_continue": {
+        "Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,": 1
+      }
+    },
+    "src/application/cli/mod.rs": {
+      "clippy::implicit_clone": {
+        "*hotkey = arg.to_string();": 1
+      },
+      "clippy::too_many_lines": {
+        "fn parse_args_from_inputs(args: &[String]) -> ParseStatus {": 1
+      }
+    },
+    "src/application/notifications.rs": {
+      "clippy::unchecked_time_subtraction": {
+        "let before_grace = outage.tick(start + HOTKEY_OUTAGE_GRACE - Duration::from_secs(1));": 1,
+        "start + HOTKEY_OUTAGE_GRACE - Duration::from_secs(1),": 1
+      }
+    },
+    "src/application/ownership.rs": {
+      "clippy::doc_markdown": {
+        "/// Exit status when another instance already owns the hotkeys (EX_TEMPFAIL);": 1
+      }
+    },
+    "src/application/session/local_dispatch/deadline_tests.rs": {
+      "clippy::unchecked_time_subtraction": {
+        "deadline: Instant::now() - Duration::from_secs(1),": 1
+      }
+    },
+    "src/application/session/local_dispatch/mod.rs": {
+      "clippy::large_stack_arrays": {
+        "let mut bytes = [0; MAX_RESPONSE + 1];": 1
+      },
+      "clippy::needless_pass_by_value": {
+        "fn send_response(socket: &UnixDatagram, client: &Path, response: Response) {": 1
+      },
+      "clippy::struct_field_names": {
+        "socket_identity: Option<(u64, u64)>,": 1
+      }
+    },
+    "src/application/session/local_dispatch/session_tests.rs": {
+      "clippy::large_stack_arrays": {
+        "let mut response = [0; MAX_RESPONSE];": 1
+      }
+    },
+    "src/application/session/mod.rs": {
+      "clippy::needless_pass_by_value": {
+        "config_path: Option<PathBuf>,": 1
+      }
+    },
+    "src/application/session/runner.rs": {
+      "clippy::needless_pass_by_value": {
+        "instructions: mpsc::Receiver<RuntimeRequest>,": 1
+      },
+      "clippy::too_many_lines": {
+        "pub(super) fn run_runtime(": 1
+      }
+    },
+    "src/application/surfaces/status.rs": {
+      "clippy::map_unwrap_or": {
+        "app.config_path()": 1
+      }
+    },
+    "src/application/surfaces/tui.rs": {
+      "clippy::map_unwrap_or": {
+        "app.config_path()": 1
+      }
+    },
+    "src/config.rs": {
+      "clippy::assert_is_empty": {
+        "assert!(config.bindings.is_empty());": 1
+      },
+      "clippy::explicit_iter_loop": {
+        "for binding in bindings.iter_mut() {": 2
+      },
+      "clippy::missing_errors_doc": {
+        "pub fn normalize_hotkey(input: &str) -> Result<String, BindingValidationError> {": 1,
+        "pub fn parse_config(input: &str) -> Result<AppConfig, ConfigError> {": 1,
+        "pub fn validate_and_normalize_app_config(": 1,
+        "pub fn validate_and_normalize_bindings(": 1
+      },
+      "clippy::must_use_candidate": {
+        "pub fn starter_config(chord: &str) -> String {": 1
+      }
+    },
+    "src/dispatcher.rs": {
+      "clippy::assert_is_empty": {
+        "assert!(fake.moves.is_empty());": 1
+      },
+      "clippy::missing_errors_doc": {
+        "pub fn dispatch_hotkey<W: WindowSystem>(": 1
+      }
+    },
+    "src/display_movement.rs": {
+      "clippy::cast_lossless": {
+        "((length as f64 / source_length as f64) * target_length as f64).round() as u32": 3,
+        "let rel_x = (current.x - source.x) as f64 / source.width as f64;": 2,
+        "let rel_y = (current.y - source.y) as f64 / source.height as f64;": 2,
+        "let unclamped_x = target.x + (rel_x * target.width as f64).round() as i32;": 1,
+        "let unclamped_y = target.y + (rel_y * target.height as f64).round() as i32;": 1
+      },
+      "clippy::cast_possible_truncation": {
+        "((length as f64 / source_length as f64) * target_length as f64).round() as u32": 1,
+        "let unclamped_x = target.x + (rel_x * target.width as f64).round() as i32;": 1,
+        "let unclamped_y = target.y + (rel_y * target.height as f64).round() as i32;": 1
+      },
+      "clippy::cast_possible_wrap": {
+        "let x = clamp_position(unclamped_x, target.x, target.right() - width as i32);": 1,
+        "let y = clamp_position(unclamped_y, target.y, target.bottom() - height as i32);": 1
+      },
+      "clippy::cast_sign_loss": {
+        "((length as f64 / source_length as f64) * target_length as f64).round() as u32": 1
+      },
+      "clippy::must_use_candidate": {
+        "pub fn move_window_to_display(": 1
+      }
+    },
+    "src/executor.rs": {
+      "clippy::assert_is_empty": {
+        "assert!(fake.moves.is_empty());": 6
+      },
+      "clippy::cast_possible_wrap": {
+        "area.x + ((area.width - width) / 2) as i32,": 1,
+        "area.y + ((area.height - height) / 2) as i32,": 1
+      },
+      "clippy::implicit_clone": {
+        "zone: zone.to_string(),": 1
+      },
+      "clippy::missing_errors_doc": {
+        "pub fn execute_action<W: WindowSystem>(": 1
+      }
+    },
+    "src/geometry.rs": {
+      "clippy::must_use_candidate": {
+        "pub const fn new(x: i32, y: i32, width: u32, height: u32) -> Self {": 1,
+        "pub fn bottom(self) -> i32 {": 1,
+        "pub fn nearly_equals(self, other: Self, tolerance_px: u32) -> bool {": 1,
+        "pub fn right(self) -> i32 {": 1
+      }
+    },
+    "src/hotkey_system.rs": {
+      "clippy::missing_errors_doc": {
+        "fn next_hotkey(&mut self) -> Result<Option<HotkeyEvent>, HotkeySystemError>;": 1,
+        "fn register_hotkeys(&mut self, hotkeys: &[String]) -> Result<(), HotkeySystemError>;": 1
+      },
+      "clippy::semicolon_if_nothing_returned": {
+        "spawned += 1": 1
+      },
+      "clippy::too_many_lines": {
+        "fn key_token_to_code(token: &str) -> Option<u32> {": 1,
+        "fn maps_canonical_keys_to_native_codes() {": 1
+      },
+      "clippy::trivially_copy_pass_by_ref": {
+        "fn modifier_mask(key: &u32) -> Option<u8> {": 1
+      },
+      "clippy::used_underscore_binding": {
+        "let expected = _macos;": 1
+      }
+    },
+    "src/hotkey_system/macos.rs": {
+      "clippy::needless_pass_by_value": {
+        "ready: std::sync::mpsc::SyncSender<()>,": 1
+      },
+      "clippy::unreadable_literal": {
+        "(55, 54, 0x100000, 0x8, 0x10),": 1
+      }
+    },
+    "src/logging.rs": {
+      "clippy::missing_errors_doc": {
+        "pub fn check_log_path(log: &Path, config: &Path) -> io::Result<()> {": 1
+      },
+      "clippy::must_use_candidate": {
+        "pub fn new(path: &Path, session: &'static str) -> Self {": 1
+      },
+      "clippy::uninlined_format_args": {
+        "log.log(format_args!(\"{}\", PanicsWhenFormatted));": 1
+      }
+    },
+    "src/macos_window_system.rs": {
+      "clippy::borrow_as_ptr": {
+        "AXUIElementCopyAttributeValue(element.raw(), self.name(name), &mut value)": 1,
+        "AXUIElementGetPid(window.raw(), &mut pid) == 0": 1,
+        "AXUIElementIsAttributeSettable(window.raw(), self.name(name), &mut settable)": 1,
+        "unsafe { AXUIElementGetPid(system.windows.borrow()[0].1.raw(), &mut actual_pid) },": 2
+      },
+      "clippy::cast_possible_truncation": {
+        "Ok(rounded as i32)": 1,
+        "let mut displays = Vec::with_capacity(count as usize);": 1,
+        "u32::try_from(rounded as i128)": 1
+      },
+      "clippy::doc_markdown": {
+        "//! AXZoomed/AXMinimized are restored when exposed; ordinary AppKit zoom/tiling": 1,
+        "//! Display queries initialize background-only AppKit and deliver pending main": 1,
+        "//! and focus. Dead elements are released only on confirmed WindowGone errors,": 1,
+        "/// calling thread. The SDK defines AXUIElement identity through CFEqual.": 2
+      },
+      "clippy::must_use_candidate": {
+        "pub fn new() -> Self {": 1
+      },
+      "clippy::wildcard_imports": {
+        "use super::*;": 1
+      }
+    },
+    "src/runtime.rs": {
+      "clippy::assert_is_empty": {
+        "assert!(": 1,
+        "assert!(app.config().bindings.is_empty());": 2,
+        "assert!(duplicate_app.config().bindings.is_empty());": 1,
+        "assert!(early.is_empty());": 1,
+        "assert!(hotkey_system.registered.is_empty());": 1,
+        "assert!(hotkeys.registered.is_empty());": 1,
+        "assert!(later.is_empty());": 2,
+        "assert!(repeated.is_empty());": 1,
+        "assert!(retried.is_empty());": 1,
+        "assert!(too_soon.is_empty());": 1
+      },
+      "clippy::doc_markdown": {
+        "/// Startup always produces an App. A missing config uses an empty AppConfig;": 1,
+        "/// discovery, read, and parse failures remain inspectable through config_state.": 1
+      },
+      "clippy::missing_errors_doc": {
+        "pub fn default_config_path() -> Result<PathBuf, ConfigPathError> {": 1,
+        "pub fn dispatch_next_hotkey<W: WindowSystem, H: HotkeySystem>(": 1,
+        "pub fn enable_perf_log(&mut self, path: impl AsRef<Path>) -> io::Result<()> {": 1
+      },
+      "clippy::must_use_candidate": {
+        "pub fn start() -> Self {": 1
+      },
+      "clippy::option_option": {
+        "last_config_signature: Option<Option<ConfigFileSignature>>,": 1
+      },
+      "clippy::semicolon_if_nothing_returned": {
+        "logger.log(format_args!(\"dispatch {hotkey} failed: {error}\"))": 1
+      },
+      "clippy::used_underscore_binding": {
+        "Platform::Linux => Ok(_get_env(\"XDG_CONFIG_HOME\")": 1,
+        "Platform::MacOS => Ok(_get_env(\"HOME\")": 1,
+        "Platform::Windows => Ok(_get_env(\"APPDATA\")": 1,
+        "_get_env(\"HOME\")": 1
+      }
+    },
+    "src/window_system.rs": {
+      "clippy::missing_errors_doc": {
+        "fn displays(&self) -> Result<Vec<DisplayGeometry>, WindowSystemError>;": 1,
+        "fn focused_window(&self) -> Result<Option<FocusedWindow>, WindowSystemError>;": 1,
+        "fn move_window(&mut self, window_move: &WindowMove) -> Result<(), WindowSystemError>;": 1,
+        "fn transition_metrics(&self) -> Result<Option<TransitionMetrics>, WindowSystemError> {": 1
+      },
+      "clippy::must_use_candidate": {
+        "pub fn as_str(&self) -> &str {": 1,
+        "pub fn new(id: WindowId, geometry: Rect) -> Self {": 1,
+        "pub fn new(window: WindowId, target: Rect) -> Self {": 1
+      }
+    },
+    "src/windows_window_system.rs": {
+      "clippy::if_not_else": {
+        "Err(if observed != before {": 1
+      }
+    },
+    "src/zones.rs": {
+      "clippy::cast_possible_truncation": {
+        "let to_pixel = |percent: u32| (u64::from(dimension) * u64::from(percent.min(100)) / 100) as u32;": 1
+      },
+      "clippy::cast_possible_wrap": {
+        "Rect::new(area.right() - width as i32, area.y, width, area.height)": 1,
+        "Rect::new(area.x, area.bottom() - height as i32, area.width, height)": 1,
+        "area.x + left_third_width as i32,": 1,
+        "area.x + left_width as i32,": 1
+      },
+      "clippy::must_use_candidate": {
+        "pub fn built_in_zone_from_name(name: &str) -> Option<BuiltInZone> {": 1,
+        "pub fn rect_for_built_in_zone(zone: BuiltInZone, usable_area: Rect) -> Rect {": 1,
+        "pub fn rect_for_zone(": 1,
+        "pub fn rect_in_area(&self, usable_area: Rect) -> Rect {": 1
+      }
+    }
+  },
+  "windows": {
+    "src/application/backends/selection.rs": {
+      "clippy::unnecessary_wraps": {
+        "pub(in crate::application) fn resolve_runtime_backend(": 1
+      }
+    },
+    "src/application/backends/window_system.rs": {
+      "clippy::match_wildcard_for_single_variants": {
+        "_ => None,": 1
+      }
+    },
+    "src/application/cli/init.rs": {
+      "clippy::items_after_statements": {
+        "static NEXT_TEMP: AtomicUsize = AtomicUsize::new(0);": 1
+      },
+      "clippy::needless_continue": {
+        "Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,": 1
+      }
+    },
+    "src/application/cli/mod.rs": {
+      "clippy::implicit_clone": {
+        "*hotkey = arg.to_string();": 1
+      },
+      "clippy::too_many_lines": {
+        "fn parse_args_from_inputs(args: &[String]) -> ParseStatus {": 1
+      }
+    },
+    "src/application/notifications.rs": {
+      "clippy::unused_self": {
+        "pub(super) fn event(&mut self, _event: &RuntimeEvent, _now: Instant) {}": 1,
+        "pub(super) fn tick(&mut self, _now: Instant) {}": 1
+      }
+    },
+    "src/application/ownership.rs": {
+      "clippy::doc_markdown": {
+        "/// Exit status when another instance already owns the hotkeys (EX_TEMPFAIL);": 1
+      },
+      "clippy::unnecessary_wraps": {
+        "pub(super) fn instance_lock_path() -> Result<PathBuf, String> {": 1
+      }
+    },
+    "src/application/session/mod.rs": {
+      "clippy::needless_pass_by_value": {
+        "config_path: Option<PathBuf>,": 1
+      }
+    },
+    "src/application/session/runner.rs": {
+      "clippy::needless_pass_by_value": {
+        "instructions: mpsc::Receiver<RuntimeRequest>,": 1
+      },
+      "clippy::too_many_lines": {
+        "pub(super) fn run_runtime(": 1
+      }
+    },
+    "src/application/surfaces/status.rs": {
+      "clippy::map_unwrap_or": {
+        "app.config_path()": 1
+      }
+    },
+    "src/application/surfaces/tui.rs": {
+      "clippy::map_unwrap_or": {
+        "app.config_path()": 1
+      }
+    },
+    "src/config.rs": {
+      "clippy::assert_is_empty": {
+        "assert!(config.bindings.is_empty());": 1
+      },
+      "clippy::explicit_iter_loop": {
+        "for binding in bindings.iter_mut() {": 2
+      },
+      "clippy::missing_errors_doc": {
+        "pub fn normalize_hotkey(input: &str) -> Result<String, BindingValidationError> {": 1,
+        "pub fn parse_config(input: &str) -> Result<AppConfig, ConfigError> {": 1,
+        "pub fn validate_and_normalize_app_config(": 1,
+        "pub fn validate_and_normalize_bindings(": 1
+      },
+      "clippy::must_use_candidate": {
+        "pub fn starter_config(chord: &str) -> String {": 1
+      }
+    },
+    "src/dispatcher.rs": {
+      "clippy::assert_is_empty": {
+        "assert!(fake.moves.is_empty());": 1
+      },
+      "clippy::missing_errors_doc": {
+        "pub fn dispatch_hotkey<W: WindowSystem>(": 1
+      }
+    },
+    "src/display_movement.rs": {
+      "clippy::cast_lossless": {
+        "((length as f64 / source_length as f64) * target_length as f64).round() as u32": 3,
+        "let rel_x = (current.x - source.x) as f64 / source.width as f64;": 2,
+        "let rel_y = (current.y - source.y) as f64 / source.height as f64;": 2,
+        "let unclamped_x = target.x + (rel_x * target.width as f64).round() as i32;": 1,
+        "let unclamped_y = target.y + (rel_y * target.height as f64).round() as i32;": 1
+      },
+      "clippy::cast_possible_truncation": {
+        "((length as f64 / source_length as f64) * target_length as f64).round() as u32": 1,
+        "let unclamped_x = target.x + (rel_x * target.width as f64).round() as i32;": 1,
+        "let unclamped_y = target.y + (rel_y * target.height as f64).round() as i32;": 1
+      },
+      "clippy::cast_possible_wrap": {
+        "let x = clamp_position(unclamped_x, target.x, target.right() - width as i32);": 1,
+        "let y = clamp_position(unclamped_y, target.y, target.bottom() - height as i32);": 1
+      },
+      "clippy::cast_sign_loss": {
+        "((length as f64 / source_length as f64) * target_length as f64).round() as u32": 1
+      },
+      "clippy::must_use_candidate": {
+        "pub fn move_window_to_display(": 1
+      }
+    },
+    "src/executor.rs": {
+      "clippy::assert_is_empty": {
+        "assert!(fake.moves.is_empty());": 6
+      },
+      "clippy::cast_possible_wrap": {
+        "area.x + ((area.width - width) / 2) as i32,": 1,
+        "area.y + ((area.height - height) / 2) as i32,": 1
+      },
+      "clippy::implicit_clone": {
+        "zone: zone.to_string(),": 1
+      },
+      "clippy::missing_errors_doc": {
+        "pub fn execute_action<W: WindowSystem>(": 1
+      }
+    },
+    "src/geometry.rs": {
+      "clippy::must_use_candidate": {
+        "pub const fn new(x: i32, y: i32, width: u32, height: u32) -> Self {": 1,
+        "pub fn bottom(self) -> i32 {": 1,
+        "pub fn nearly_equals(self, other: Self, tolerance_px: u32) -> bool {": 1,
+        "pub fn right(self) -> i32 {": 1
+      }
+    },
+    "src/hotkey_system.rs": {
+      "clippy::missing_errors_doc": {
+        "fn next_hotkey(&mut self) -> Result<Option<HotkeyEvent>, HotkeySystemError>;": 1,
+        "fn register_hotkeys(&mut self, hotkeys: &[String]) -> Result<(), HotkeySystemError>;": 1
+      },
+      "clippy::must_use_candidate": {
+        "pub fn new() -> Self {": 1
+      },
+      "clippy::too_many_lines": {
+        "fn key_token_to_code(token: &str) -> Option<u32> {": 1,
+        "fn maps_canonical_keys_to_native_codes() {": 1
+      },
+      "clippy::trivially_copy_pass_by_ref": {
+        "fn modifier_mask(key: &u32) -> Option<u8> {": 1
+      },
+      "clippy::used_underscore_binding": {
+        "let expected = Some(_windows);": 1
+      }
+    },
+    "src/hotkey_system/windows.rs": {
+      "clippy::borrow_as_ptr": {
+        "let _ = unsafe { PeekMessageW(&mut message, HWND::default(), 0, 0, PM_NOREMOVE) };": 1,
+        "let status = unsafe { GetMessageW(&mut message, HWND::default(), 0, 0) }.0;": 1
+      },
+      "clippy::cast_possible_truncation": {
+        "let Some(event) = key_event(wparam.0 as u32, native) else {": 1
+      },
+      "clippy::cast_possible_wrap": {
+        "(unsafe { GetAsyncKeyState(code as i32) }) < 0": 1
+      },
+      "clippy::needless_pass_by_value": {
+        "ready: mpsc::SyncSender<Ready>,": 1
+      },
+      "clippy::single_match_else": {
+        "Ok(thread) => match ready_rx.recv() {": 1
+      }
+    },
+    "src/logging.rs": {
+      "clippy::missing_errors_doc": {
+        "pub fn check_log_path(log: &Path, config: &Path) -> io::Result<()> {": 1
+      },
+      "clippy::must_use_candidate": {
+        "pub fn new(path: &Path, session: &'static str) -> Self {": 1
+      },
+      "clippy::uninlined_format_args": {
+        "log.log(format_args!(\"{}\", PanicsWhenFormatted));": 1
+      }
+    },
+    "src/runtime.rs": {
+      "clippy::assert_is_empty": {
+        "assert!(": 1,
+        "assert!(app.config().bindings.is_empty());": 2,
+        "assert!(duplicate_app.config().bindings.is_empty());": 1,
+        "assert!(early.is_empty());": 1,
+        "assert!(hotkey_system.registered.is_empty());": 1,
+        "assert!(hotkeys.registered.is_empty());": 1,
+        "assert!(later.is_empty());": 2,
+        "assert!(repeated.is_empty());": 1,
+        "assert!(retried.is_empty());": 1,
+        "assert!(too_soon.is_empty());": 1
+      },
+      "clippy::doc_markdown": {
+        "/// Startup always produces an App. A missing config uses an empty AppConfig;": 1,
+        "/// discovery, read, and parse failures remain inspectable through config_state.": 1
+      },
+      "clippy::missing_errors_doc": {
+        "pub fn default_config_path() -> Result<PathBuf, ConfigPathError> {": 1,
+        "pub fn dispatch_next_hotkey<W: WindowSystem, H: HotkeySystem>(": 1,
+        "pub fn enable_perf_log(&mut self, path: impl AsRef<Path>) -> io::Result<()> {": 1
+      },
+      "clippy::must_use_candidate": {
+        "pub fn start() -> Self {": 1
+      },
+      "clippy::option_option": {
+        "last_config_signature: Option<Option<ConfigFileSignature>>,": 1
+      },
+      "clippy::semicolon_if_nothing_returned": {
+        "logger.log(format_args!(\"dispatch {hotkey} failed: {error}\"))": 1
+      },
+      "clippy::used_underscore_binding": {
+        "Platform::Linux => Ok(_get_env(\"XDG_CONFIG_HOME\")": 1,
+        "Platform::MacOS => Ok(_get_env(\"HOME\")": 1,
+        "Platform::Windows => Ok(_get_env(\"APPDATA\")": 1,
+        "_get_env(\"HOME\")": 1
+      }
+    },
+    "src/window_system.rs": {
+      "clippy::missing_errors_doc": {
+        "fn displays(&self) -> Result<Vec<DisplayGeometry>, WindowSystemError>;": 1,
+        "fn focused_window(&self) -> Result<Option<FocusedWindow>, WindowSystemError>;": 1,
+        "fn move_window(&mut self, window_move: &WindowMove) -> Result<(), WindowSystemError>;": 1,
+        "fn transition_metrics(&self) -> Result<Option<TransitionMetrics>, WindowSystemError> {": 1
+      },
+      "clippy::must_use_candidate": {
+        "pub fn as_str(&self) -> &str {": 1,
+        "pub fn new(id: WindowId, geometry: Rect) -> Self {": 1,
+        "pub fn new(window: WindowId, target: Rect) -> Self {": 1
+      }
+    },
+    "src/windows_window_system.rs": {
+      "clippy::borrow_as_ptr": {
+        "GetWindowRect(hwnd, &mut rect)": 1,
+        "if !unsafe { GetMonitorInfoW(monitor, &mut info) }.as_bool() {": 1,
+        "if unsafe { GetMonitorInfoW(h_monitor, &mut info.monitorInfo) }.as_bool() {": 1
+      },
+      "clippy::cast_possible_truncation": {
+        "cbSize: size_of::<MONITORINFO>() as u32,": 1,
+        "cbSize: size_of::<MONITORINFOEXW>() as u32,": 1,
+        "size_of::<RECT>() as u32,": 1
+      },
+      "clippy::cast_sign_loss": {
+        "if unsafe { GetWindowLongW(hwnd, GWL_STYLE) } as u32 & WS_THICKFRAME.0 == 0 {": 1,
+        "let style = unsafe { GetWindowLongW(hwnd, GWL_STYLE) } as u32;": 1
+      },
+      "clippy::if_not_else": {
+        "Err(if observed != before {": 1
+      },
+      "clippy::must_use_candidate": {
+        "pub fn new() -> Self {": 1
+      },
+      "clippy::too_many_lines": {
+        "fn move_window(&mut self, window_move: &WindowMove) -> Result<(), WindowSystemError> {": 1
+      }
+    },
+    "src/zones.rs": {
+      "clippy::cast_possible_truncation": {
+        "let to_pixel = |percent: u32| (u64::from(dimension) * u64::from(percent.min(100)) / 100) as u32;": 1
+      },
+      "clippy::cast_possible_wrap": {
+        "Rect::new(area.right() - width as i32, area.y, width, area.height)": 1,
+        "Rect::new(area.x, area.bottom() - height as i32, area.width, height)": 1,
+        "area.x + left_third_width as i32,": 1,
+        "area.x + left_width as i32,": 1
+      },
+      "clippy::must_use_candidate": {
+        "pub fn built_in_zone_from_name(name: &str) -> Option<BuiltInZone> {": 1,
+        "pub fn rect_for_built_in_zone(zone: BuiltInZone, usable_area: Rect) -> Rect {": 1,
+        "pub fn rect_for_zone(": 1,
+        "pub fn rect_in_area(&self, usable_area: Rect) -> Rect {": 1
+      }
+    }
+  }
+}

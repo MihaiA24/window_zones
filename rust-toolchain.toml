@@ -1,0 +1,5 @@
+[toolchain]
+# Lints change between releases and clippy-baseline.json records this release's
+# warnings. Bump deliberately: update the channel, then rerun scripts/test.sh.
+channel = "1.100.0"
+components = ["clippy", "rustfmt"]

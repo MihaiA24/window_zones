@@ -548,11 +548,8 @@ mod tests {
 
     use dbus::blocking::LocalConnection;
     use dbus_tree::{Factory, MethodErr};
-    use parking_lot::Mutex;
     use std::io::{BufRead, BufReader};
     use std::process::{Child, Command, Stdio};
-    use std::sync::Arc;
-    use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::mpsc;
     use std::thread::{self, JoinHandle};
 

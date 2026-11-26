@@ -555,7 +555,7 @@ fn partial_move_payloads_require_the_captured_identity_and_valid_frame() {
         ("observed", serde_json::json!([0, 40, 0, 860])),
         ("observed", serde_json::json!([0, 40, 4294967296_u64, 860])),
         ("observed", serde_json::json!([0.5, 40, 800, 860])),
-        ("message", serde_json::Value::Null),
+        ("message", Value::Null),
         ("unexpected", serde_json::json!(true)),
     ] {
         let mut payload = valid.clone();
