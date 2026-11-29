@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -410,9 +411,18 @@ with tempfile.TemporaryDirectory(prefix="window-zones-verifier-check-") as direc
                 child.kill()
             child.wait()
     assert other.state()["evidence"] == str(other_proof) and other_survivor.read_text() == "independent workspace"
-    with contextlib.redirect_stdout(io.StringIO()):
-        other.cleanup(False)
-    assert other_survivor.read_text() == "independent workspace"
+    # Cleanup terminates its recorded live command before removing the profile.
+    command = subprocess.Popen(["sleep", "60"], cwd=other.root, env=other.env())
+    try:
+        save(other.scratch / "active.json", process(command.pid))
+        with contextlib.redirect_stdout(io.StringIO()):
+            other.cleanup(False)
+        assert command.wait(timeout=5) == -signal.SIGTERM, "Cleanup did not terminate its recorded command"
+    finally:
+        if command.poll() is None:
+            command.kill()
+            command.wait()
+    assert not other.scratch.exists() and other_survivor.read_text() == "independent workspace"
     assert differences({"geometry": [0, 0, 960, 1080]}, {"geometry": [0, 0, 959, 1080]}) == [
         {"path": "$.geometry[2]", "expected": 960, "actual": 959}
     ]
