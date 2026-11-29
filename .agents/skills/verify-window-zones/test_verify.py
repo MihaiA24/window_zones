@@ -411,8 +411,11 @@ with tempfile.TemporaryDirectory(prefix="window-zones-verifier-check-") as direc
                 child.kill()
             child.wait()
     assert other.state()["evidence"] == str(other_proof) and other_survivor.read_text() == "independent workspace"
-    # Cleanup terminates its recorded live command before removing the profile.
-    command = subprocess.Popen(["sleep", "60"], cwd=other.root, env=other.env())
+    # Cleanup terminates its recorded live command before removing the profile. The command has no
+    # runtime marker, so only the recorded-command branch can stop it, not the runtime sweep.
+    command_env = other.env()
+    del command_env["XDG_RUNTIME_DIR"]
+    command = subprocess.Popen(["sleep", "60"], cwd=other.root, env=command_env)
     try:
         save(other.scratch / "active.json", process(command.pid))
         with contextlib.redirect_stdout(io.StringIO()):
