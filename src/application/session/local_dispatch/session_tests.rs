@@ -6,7 +6,7 @@ use std::process::ExitCode;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc;
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use window_zones::Rect;
 
@@ -39,6 +39,20 @@ impl TestDirectory {
 impl Drop for TestDirectory {
     fn drop(&mut self) {
         fs::remove_dir_all(&self.0).unwrap();
+    }
+}
+
+/// Leaves a stale socket at `path`. A process another test spawns holds every
+/// descriptor until it execs, so the closed socket can stay connectable briefly.
+fn stale_socket(path: &Path) {
+    drop(UnixDatagram::bind(path).unwrap());
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while UnixDatagram::unbound().unwrap().connect(path).is_ok() {
+        assert!(
+            Instant::now() < deadline,
+            "closed socket stayed connectable"
+        );
+        thread::sleep(Duration::from_millis(1));
     }
 }
 
@@ -438,8 +452,7 @@ fn socket_lifecycle_rejects_symlinks_and_preserves_replacements() {
     );
     fs::remove_file(&path).unwrap();
 
-    let stale = UnixDatagram::bind(&path).unwrap();
-    drop(stale);
+    stale_socket(&path);
     let server = Server::start(&lock, identity.clone(), tx.clone()).unwrap();
     assert_eq!(fs::metadata(&endpoint).unwrap().mode() & 0o777, 0o700);
     assert_eq!(fs::metadata(&path).unwrap().mode() & 0o777, 0o600);
@@ -475,8 +488,7 @@ fn dispatch_client_reclaims_only_its_stale_socket() {
     assert_eq!(fs::read_to_string(&path).unwrap(), "keep");
     fs::remove_file(&path).unwrap();
 
-    let stale = UnixDatagram::bind(&path).unwrap();
-    drop(stale);
+    stale_socket(&path);
     let client = bind().unwrap();
     assert_eq!(fs::metadata(&path).unwrap().mode() & 0o777, 0o600);
     assert!(bind().is_err());
