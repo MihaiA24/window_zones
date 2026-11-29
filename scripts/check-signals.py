@@ -12,9 +12,9 @@ have not reaped, signalling yourself (`$$`, os.getpid()), and `kill -0` probes.
 
 check-signals.json holds:
 - "baseline": lines that predate this check, per file and trimmed line text.
-  A command continued with a trailing backslash counts as one line, joined by
-  spaces. Editing a recorded line makes it new. Delete entries once their line
-  is fixed.
+  A command continued with a trailing backslash counts as one line, each
+  backslash-newline removed as Bash and Python remove it. Editing a recorded
+  line makes it new. Delete entries once their line is fixed.
 - "exceptions": files a human approved, each with "reason", "expires"
   (YYYY-MM-DD) and "approved_by". Comments in code never exempt a line.
 """
@@ -34,7 +34,9 @@ OWNER = "scripts/smoke/owned_process.py"
 UNSCANNED = {OWNER, "scripts/check-signals.py"}
 SIGNALLING = re.compile(
     r"\bos\.kill\s*\((?!\s*os\.getpid\(\))"
-    r"|\bfrom\s+os\s+import\b.*\bkill(?:pg)?\b"
+    r"|\bfrom\s+os\s+import\b[^#]*\bkill(?:pg)?\b"
+    # A bare kill()/killpg() call, however it was imported (a parenthesized import spans lines).
+    r"|(?<![\w.])(?<!def\s)kill(?:pg)?\s*\("
     r"|\bos\.killpg\s*\("
     r"|\bpidfd_send_signal\s*\("
     r"|(?<![\w.$/-])(?:pkill|killall)\b"
@@ -58,22 +60,29 @@ def scripts():
                 yield name, path
 
 
+def commands(text):
+    """Group physical lines into commands: a trailing backslash continues one; comment lines start none."""
+    lines, start = [], 0
+    for number, line in enumerate(text.splitlines(), 1):
+        if not lines:
+            if line.lstrip().startswith("#"):
+                continue
+            start = number
+        lines.append(line)
+        if not line.endswith("\\"):
+            yield start, lines
+            lines = []
+    if lines:
+        yield start, lines
+
+
 def violations():
     for name, path in scripts():
-        pending, start = [], 0
-        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            text = line.strip()
-            if not pending:
-                if text.startswith("#"):
-                    continue
-                start = number
-            # A continued command is scanned whole, so `kill \` cannot hide its PID.
-            if text.endswith("\\"):
-                pending.append(text[:-1].strip())
-                continue
-            text = " ".join([*pending, text])
-            pending = []
-            if SIGNALLING.search(text):
+        for start, lines in commands(path.read_text(encoding="utf-8")):
+            # `ki\` + `ll "$pid"` is `kill "$pid"`, so the joined command is scanned. A backslash
+            # ending a comment continues nothing, so each physical line is scanned too.
+            text = "".join(line[:-1] if line.endswith("\\") else line for line in lines).strip()
+            if any(SIGNALLING.search(part) for part in (text, *lines)):
                 yield name, start, text
 
 
