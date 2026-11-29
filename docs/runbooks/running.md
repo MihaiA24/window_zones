@@ -102,7 +102,8 @@ File open/write failures disable the file sink and warn best-effort; even unwrit
 This is distinct from `--perf-log` JSONL below. Both may be enabled with separate destinations. For full Sway/Hyprland/COSMIC runtime events, enable session logging on the persistent `run`/`tui`; an optional dispatch-client log contains that client's lifecycle and forwarded result.
 
 Both log options reject the config file as a destination, including symlinks
-and Unix hard links to that file. Named pipes are not accepted as log destinations.
+and Unix hard links to that file; Windows does not detect hard links. Named
+pipes are not accepted as log destinations.
 
 ## Performance logging
 
