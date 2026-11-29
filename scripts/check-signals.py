@@ -79,11 +79,15 @@ def commands(text):
 def violations():
     for name, path in scripts():
         for start, lines in commands(path.read_text(encoding="utf-8")):
-            # `ki\` + `ll "$pid"` is `kill "$pid"`, so the joined command is scanned. A backslash
-            # ending a comment continues nothing, so each physical line is scanned too.
-            text = "".join(line[:-1] if line.endswith("\\") else line for line in lines).strip()
-            if any(SIGNALLING.search(part) for part in (text, *lines)):
-                yield name, start, text
+            # `ki\` + `ll "$pid"` is `kill "$pid"`: remove each backslash-newline as Bash does. A
+            # backslash in a comment continues nothing, so after a line containing `#` the command
+            # is also scanned with that line break kept.
+            pieces = [line[:-1] if line.endswith("\\") else line for line in lines]
+            joined = "".join(pieces)
+            broken = "".join(piece + "\n" if line.endswith("\\") and "#" in line else piece
+                             for line, piece in zip(lines, pieces))
+            if SIGNALLING.search(joined) or SIGNALLING.search(broken):
+                yield name, start, joined.strip()
 
 
 def main():
