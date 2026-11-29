@@ -1,6 +1,8 @@
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 use std::io::{self, IsTerminal};
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", all(test, target_os = "linux")))]
+use std::process::{Child, ExitStatus};
+#[cfg(any(target_os = "macos", all(test, target_os = "linux")))]
 use std::thread;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 use std::time::Duration;
@@ -18,6 +20,10 @@ const HOTKEY_OUTAGE_GRACE: Duration = Duration::from_secs(20);
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 const DELIVERY_RETRY: Duration = Duration::from_secs(1);
+
+/// A notification helper still running after this counts as a failed delivery.
+#[cfg(target_os = "macos")]
+const DELIVERY_TIMEOUT: Duration = Duration::from_secs(5);
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -260,17 +266,39 @@ impl Notifier {
                 "function run(argv) { const app = Application.currentApplication(); app.includeStandardAdditions = true; app.displayNotification(argv[1], {withTitle: argv[0]}); }",
                 "--", summary, body,
             ])
-            .status();
+            .spawn()
+            .and_then(|mut child| wait_or_kill(&mut child, DELIVERY_TIMEOUT));
         match result {
-            Ok(status) if status.success() => return true,
-            Ok(status) => window_zones::logging::diagnostic(format_args!(
+            Ok(Some(status)) if status.success() => return true,
+            Ok(Some(status)) => window_zones::logging::diagnostic(format_args!(
                 "Desktop notification failed: {status}"
+            )),
+            Ok(None) => window_zones::logging::diagnostic(format_args!(
+                "Desktop notification timed out after {} s",
+                DELIVERY_TIMEOUT.as_secs()
             )),
             Err(error) => window_zones::logging::diagnostic(format_args!(
                 "Desktop notification failed: {error}"
             )),
         }
         false
+    }
+}
+
+/// Waits for `child`, killing it once `timeout` passes (`None`). Every path reaps it.
+#[cfg(any(target_os = "macos", all(test, target_os = "linux")))]
+fn wait_or_kill(child: &mut Child, timeout: Duration) -> io::Result<Option<ExitStatus>> {
+    let deadline = Instant::now() + timeout;
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => return Ok(Some(status)),
+            Ok(None) if Instant::now() < deadline => thread::sleep(Duration::from_millis(20)),
+            other => {
+                let _ = child.kill();
+                child.wait()?;
+                return other.map(|_| None);
+            }
+        }
     }
 }
 
@@ -294,7 +322,9 @@ mod tests {
 
     use window_zones::RuntimeEvent;
 
-    use super::{DELIVERY_RETRY, HOTKEY_OUTAGE_GRACE, Notification, NotificationPolicy};
+    use super::{
+        DELIVERY_RETRY, HOTKEY_OUTAGE_GRACE, Notification, NotificationPolicy, wait_or_kill,
+    };
 
     #[derive(Default)]
     struct TestNotifier(NotificationPolicy);
@@ -475,5 +505,22 @@ mod tests {
         assert_eq!(notifier.deliver(later, |_| false), problem);
         assert_eq!(notifier.event(&loaded, later), None);
         assert_eq!(notifier.tick(later + DELIVERY_RETRY), None);
+    }
+
+    #[test]
+    fn delivery_helper_is_killed_at_its_deadline() {
+        let mut hung = std::process::Command::new("sleep")
+            .arg("5")
+            .spawn()
+            .unwrap();
+        let start = Instant::now();
+        assert_eq!(
+            wait_or_kill(&mut hung, Duration::from_millis(50)).unwrap(),
+            None
+        );
+        assert!(start.elapsed() < Duration::from_secs(2));
+        let mut quick = std::process::Command::new("true").spawn().unwrap();
+        let status = wait_or_kill(&mut quick, Duration::from_secs(5)).unwrap();
+        assert!(status.is_some_and(|status| status.success()));
     }
 }
