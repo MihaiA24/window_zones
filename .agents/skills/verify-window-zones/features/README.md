@@ -30,3 +30,19 @@ Maintained source for user-facing verification journeys. `docs/runbooks/testing.
 - [Configuration and atomic reload](configuration.md): discovery/explicit paths, valid replacement, invalid retention, empty/missing configs, restart and disk persistence.
 - [Global hotkeys and dispatch](hotkeys.md): physical accelerators, one-shot/interactive/compositor-bound dispatch, exclusive controller ownership, transactional registration and recovery.
 - [Runtime controls](runtime-controls.md): CLI/TUI/tray lifecycle, initialization, installer/autostart ownership, notifications, session logs and performance logging.
+
+## Not yet mapped
+
+### Runnable in isolation on this host
+
+- Explicit directional display actions in dry-run.
+- Config discovery with a relative `XDG_CONFIG_HOME`, explicit-file precedence when the candidates differ, and duplicate-binding or unknown-zone validation.
+- First-time `init` without `--chord`, and logging flag/sink combinations beyond the one-shot recipe.
+- CLI parser errors for missing `--config` and `--backend` values, conflicting backend flags, the binary's implicit `run`, and logging across a PTY restart. These need a private launch path that does not inject verifier flags or discard logging flags. They are separate from the zero-argument launcher and the pipe-fed restart test.
+
+### Require a native environment or separate authorization
+
+- Native no-usable-display behavior and live changes to X11 dock reservations. Adapter tests cover reservation arithmetic and eligibility, not live dock changes.
+- Native TUI capability refresh on companion loss/recovery, pending hotkey replacement during an outage, and native duplicate-owner recovery. Use the corresponding isolated desktop session and companion.
+- Native Sway/Hyprland dispatch and workspace movement, native desktop notifications, COSMIC multi-output/scaling/XWayland, and Windows/macOS placement and lifecycle including the Windows tray.
+- Seated GNOME/KWin/COSMIC input and AppIndicator pointer interaction. Private GNOME exercises the menu through D-Bus events. Follow the [release runbook](../../../../docs/runbooks/testing.md#v1-verification-matrix) for hardware and permissions; a nested gate does not replace seated proof.
