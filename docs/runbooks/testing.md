@@ -21,6 +21,7 @@ macOS) run it. What it verifies:
 - `node kwin-script/tests/run.js` and `qmllint kwin-script/contents/code/main.js` when available (native Qt syntax)
 - module-aware Node syntax checks for JavaScript fixtures under `scripts/` and `src/`
 - Python parsing of every `scripts/**/*.py` file, including extracted smoke fixtures
+- `scripts/check-signals.py`: fails when a tracked script signals a process by bare PID (`os.kill`, `os.killpg`, shell `kill`, `pkill`). Signal recorded processes through `scripts/smoke/owned_process.py` (`signal_identity(pid, start, signum)`, or `owned_process signal PID SIGNAL` in smoke modules). `scripts/check-signals.json` records the lines that predate the check and human-approved per-file exceptions with a reason and an expiry; code comments never exempt a line.
 - Linux only: `python3 .agents/skills/verify-window-zones/test_verify.py` (verifier ownership, completed-child observation, native-runtime cleanup, dry-run, freshness after nested Rust/shell/fixture additions, edits and removals, evidence retention, TUI dispatch errors, JSON mismatches, median/spread, and application-only clock scope). Other platforms explicitly skip this Linux harness and continue the Cargo checks.
 - Linux only: `python3 scripts/smoke/test_helpers.py` (owned-window selection, PID-reuse/orphan cleanup, signal exit, non-vacuous TUI responses, persistent helper build storage and COSMIC build source-drift refusal).
 

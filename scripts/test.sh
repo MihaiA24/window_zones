@@ -33,6 +33,8 @@ from pathlib import Path
 for path in Path("scripts").rglob("*.py"):
     ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
 PY
+# Recorded processes are signalled by PID/start identity, not bare PID (scripts/check-signals.py).
+"$PYTHON" "$SCRIPT_DIR/check-signals.py"
 # node accepts syntax QJSEngine rejects (object spread); qmllint is Qt's own parser.
 if command -v qmllint >/dev/null 2>&1; then
   qmllint "$PROJECT_ROOT/kwin-script/contents/code/main.js"

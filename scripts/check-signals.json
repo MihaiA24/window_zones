@@ -1,0 +1,20 @@
+{
+  "baseline": {
+    ".agents/skills/verify-window-zones/wz_verify/runtime.py": {
+      "os.killpg(child.pid, signal.SIGKILL)": 1,
+      "os.killpg(child.pid, signal.SIGTERM)": 1
+    },
+    "scripts/install.sh": {
+      "if process_matches \"$child\" \"$child_identity\"; then kill -TERM \"$child\" 2>/dev/null || true; fi": 1,
+      "kill -TERM \"$KDE_SESSION_PID\" 2>/dev/null || return 0": 1,
+      "kill -TERM \"$pid\" 2>/dev/null || true": 1,
+      "kill -TERM \"${children[index]}\" 2>/dev/null || true": 1,
+      "kill -USR1 \"$KDE_SESSION_PID\"": 2
+    },
+    "scripts/test-install.sh": {
+      "os.kill(previous, signal.SIGKILL)": 2,
+      "os.kill(record['pid'], signal.SIGTERM)": 3
+    }
+  },
+  "exceptions": {}
+}

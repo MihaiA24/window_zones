@@ -464,7 +464,7 @@ class Workspace:
         if dry_run:
             return
         if running:
-            os.kill(running["pid"], signal.SIGTERM)
+            owned_process.signal_identity(running["pid"], int(running["start"]), signal.SIGTERM)
             deadline = time.monotonic() + 20
             while self.active() and time.monotonic() < deadline:
                 select.select([], [], [], 0.1)
