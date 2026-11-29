@@ -12,7 +12,9 @@ have not reaped, signalling yourself (`$$`, os.getpid()), and `kill -0` probes.
 
 check-signals.json holds:
 - "baseline": lines that predate this check, per file and trimmed line text.
-  Editing a recorded line makes it new. Delete entries once their line is fixed.
+  A command continued with a trailing backslash counts as one line, joined by
+  spaces. Editing a recorded line makes it new. Delete entries once their line
+  is fixed.
 - "exceptions": files a human approved, each with "reason", "expires"
   (YYYY-MM-DD) and "approved_by". Comments in code never exempt a line.
 """
@@ -32,6 +34,7 @@ OWNER = "scripts/smoke/owned_process.py"
 UNSCANNED = {OWNER, "scripts/check-signals.py"}
 SIGNALLING = re.compile(
     r"\bos\.kill\s*\((?!\s*os\.getpid\(\))"
+    r"|\bfrom\s+os\s+import\b.*\bkill(?:pg)?\b"
     r"|\bos\.killpg\s*\("
     r"|\bpidfd_send_signal\s*\("
     r"|(?<![\w.$/-])(?:pkill|killall)\b"
@@ -57,10 +60,21 @@ def scripts():
 
 def violations():
     for name, path in scripts():
+        pending, start = [], 0
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             text = line.strip()
-            if not text.startswith("#") and SIGNALLING.search(text):
-                yield name, number, text
+            if not pending:
+                if text.startswith("#"):
+                    continue
+                start = number
+            # A continued command is scanned whole, so `kill \` cannot hide its PID.
+            if text.endswith("\\"):
+                pending.append(text[:-1].strip())
+                continue
+            text = " ".join([*pending, text])
+            pending = []
+            if SIGNALLING.search(text):
+                yield name, start, text
 
 
 def main():
