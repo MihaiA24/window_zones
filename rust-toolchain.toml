@@ -3,3 +3,5 @@
 # warnings. Bump deliberately: update the channel, then rerun scripts/test.sh.
 channel = "1.100.0"
 components = ["clippy", "rustfmt"]
+# scripts/test.sh compiles and lints the Windows and macOS code from Linux.
+targets = ["x86_64-pc-windows-gnu", "x86_64-apple-darwin"]

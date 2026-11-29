@@ -53,6 +53,15 @@ fi
 cargo fmt --all -- --check
 # Compiler strict mode: rustc lints from Cargo.toml [lints.rust]; any warning fails.
 CARGO_BUILD_WARNINGS=deny cargo check --locked --all-targets --all-features
-# Clippy default + pedantic lints: fails on warnings clippy-baseline.json does not record.
-"$PYTHON" "$SCRIPT_DIR/clippy-baseline.py" check
+# Clippy default + pedantic lints fail on warnings clippy-baseline.json does not record.
+if [[ "$(uname -s)" == Linux ]]; then
+  # Windows and macOS code is cfg-gated out of the Linux build, so compile and lint it
+  # here before CI does. rust-toolchain.toml installs both targets.
+  for target in x86_64-pc-windows-gnu x86_64-apple-darwin; do
+    CARGO_BUILD_WARNINGS=deny cargo check --locked --all-targets --all-features --target "$target"
+  done
+  "$PYTHON" "$SCRIPT_DIR/clippy-baseline.py" check linux windows macos
+else
+  "$PYTHON" "$SCRIPT_DIR/clippy-baseline.py" check
+fi
 cargo test --locked

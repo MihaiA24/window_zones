@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Fail on Clippy warnings that clippy-baseline.json does not record.
 
-    clippy-baseline.py check                 lint this platform; fail on unrecorded warnings
+    clippy-baseline.py check [OS ...]        fail on unrecorded warnings (default: this platform)
     clippy-baseline.py update [OS ...]       drop fixed warnings from the baseline
     clippy-baseline.py update --accept-new   also record every current warning
 
-OS is linux, windows or macos (default: all three). Other platforms are linted
-with `cargo clippy --target`, so their rustup targets must be installed.
+OS is linux, windows or macos; `update` defaults to all three. Other platforms
+are linted with `cargo clippy --target` against the rustup targets that
+rust-toolchain.toml installs.
 
 A warning is keyed by file, lint and the trimmed source line it points at, so
 edits that only shift line numbers do not count as new. Editing a line that
@@ -91,24 +92,30 @@ def nest(counts):
     return tree
 
 
-def check():
-    if HOST is None:
-        sys.exit(f"clippy-baseline.py: unsupported platform {sys.platform}")
-    found, rendered = lint(HOST)
-    recorded = flatten(load().get(HOST, {}))
-    new = found - recorded
-    for key in sorted(new):
-        for text in rendered[key]:
-            sys.stderr.write(text)
-    gone = sum((recorded - found).values())
-    if new:
-        sys.exit(
-            f"clippy: {sum(new.values())} new warning(s) on {HOST} that clippy-baseline.json does not record. "
-            "Fix them; the baseline only records warnings that predate it."
-        )
-    print(f"clippy: no new warnings on {HOST} ({sum(found.values())} recorded in clippy-baseline.json).")
-    if gone:
-        print(f"clippy: {gone} recorded warning(s) are fixed; run `scripts/clippy-baseline.py update {HOST}` to drop them.")
+def check(oses):
+    baseline = load()
+    failed = False
+    for os_name in oses:
+        found, rendered = lint(os_name)
+        recorded = flatten(baseline.get(os_name, {}))
+        new = found - recorded
+        for key in sorted(new):
+            for text in rendered[key]:
+                sys.stderr.write(text)
+        if new:
+            failed = True
+            print(
+                f"clippy: {sum(new.values())} new warning(s) on {os_name} that clippy-baseline.json does not record. "
+                "Fix them; the baseline only records warnings that predate it.",
+                file=sys.stderr,
+            )
+            continue
+        print(f"clippy: no new warnings on {os_name} ({sum(found.values())} recorded in clippy-baseline.json).")
+        gone = sum((recorded - found).values())
+        if gone:
+            print(f"clippy: {gone} recorded warning(s) are fixed; run `scripts/clippy-baseline.py update {os_name}` to drop them.")
+    if failed:
+        sys.exit(1)
 
 
 def update(oses, accept_new):
@@ -122,17 +129,23 @@ def update(oses, accept_new):
 
 
 def main(argv):
-    if argv[:1] == ["check"] and len(argv) == 1:
-        check()
-    elif argv[:1] == ["update"]:
-        accept_new = "--accept-new" in argv
-        oses = [arg for arg in argv[1:] if arg != "--accept-new"] or list(TARGETS)
-        unknown = [os_name for os_name in oses if os_name not in TARGETS]
-        if unknown:
-            sys.exit(f"unknown OS {unknown}; expected one of {list(TARGETS)}")
-        update(oses, accept_new)
+    command, oses = argv[:1], argv[1:]
+    if command == ["check"]:
+        oses = oses or ([HOST] if HOST else [])
+        if not oses:
+            sys.exit(f"clippy-baseline.py: unsupported platform {sys.platform}")
+    elif command == ["update"]:
+        accept_new = "--accept-new" in oses
+        oses = [arg for arg in oses if arg != "--accept-new"] or list(TARGETS)
     else:
         sys.exit(__doc__)
+    unknown = [os_name for os_name in oses if os_name not in TARGETS]
+    if unknown:
+        sys.exit(f"unknown OS {unknown}; expected one of {list(TARGETS)}")
+    if command == ["check"]:
+        check(oses)
+    else:
+        update(oses, accept_new)
 
 
 if __name__ == "__main__":

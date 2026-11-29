@@ -11,7 +11,8 @@ macOS) run it. What it verifies:
 
 - `cargo fmt --all -- --check` (formatting)
 - `CARGO_BUILD_WARNINGS=deny cargo check --locked --all-targets --all-features`: compiler strict mode. The allow-by-default rustc lints in `Cargo.toml` `[lints.rust]` are turned on, and every warning is an error. Needs Cargo 1.97 or newer.
-- `scripts/clippy-baseline.py check`: Clippy's default and `pedantic` lints (`[lints.clippy]`). It fails on any warning that `clippy-baseline.json` does not record for this platform. Clippy is required, not skipped.
+- `scripts/clippy-baseline.py check`: Clippy's default and `pedantic` lints (`[lints.clippy]`). It fails on any warning that `clippy-baseline.json` does not record for the platform. Clippy is required, not skipped.
+- Linux only: the same `cargo check` and Clippy baseline for `x86_64-pc-windows-gnu` and `x86_64-apple-darwin`, so Windows and macOS code that the Linux build compiles out fails locally instead of first in CI. `rust-toolchain.toml` installs both targets. Native Windows/macOS behavior still runs only in their CI jobs.
 - `cargo test --locked` (unit + integration + doc tests)
 - `bash -n` for every `scripts/**/*.sh` file, including sourced smoke modules and shell fixtures
 - `node --check gnome-extension/extension.js`
@@ -40,10 +41,8 @@ source line match an entry, so moving code around is fine, but editing a line
 that carries a recorded warning makes it new. Fix new warnings; do not record them.
 
 After fixing recorded warnings, shrink the baseline with
-`scripts/clippy-baseline.py update`. It only removes entries. It lints Windows and
-macOS through `cargo clippy --target`, so run
-`rustup target add x86_64-pc-windows-gnu x86_64-apple-darwin` first, or pass
-just the OS you can lint (`update linux`). When you bump the toolchain, run
+`scripts/clippy-baseline.py update`. It only removes entries, and lints Windows
+and macOS through `cargo clippy --target`. When you bump the toolchain, run
 `update --accept-new` and review the added entries in the diff.
 
 The KWin Node harness and Rust-launched captured-frame fixture share
