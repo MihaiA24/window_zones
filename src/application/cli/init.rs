@@ -62,6 +62,7 @@ fn write_starter_config(path: &Path, chord: &str, force: bool) -> Result<InitOut
 }
 
 fn replace_config(path: &Path, contents: &[u8]) -> io::Result<()> {
+    static NEXT_TEMP: AtomicUsize = AtomicUsize::new(0);
     let (target, permissions) = match path.canonicalize() {
         Ok(target) => {
             if !target.metadata()?.is_file() {
@@ -87,7 +88,6 @@ fn replace_config(path: &Path, contents: &[u8]) -> io::Result<()> {
         Err(error) => return Err(error),
     };
 
-    static NEXT_TEMP: AtomicUsize = AtomicUsize::new(0);
     let mut options = OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]
@@ -103,7 +103,7 @@ fn replace_config(path: &Path, contents: &[u8]) -> io::Result<()> {
         ));
         match options.open(&temporary) {
             Ok(file) => break (temporary, file),
-            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
             Err(error) => return Err(error),
         }
     };

@@ -148,24 +148,7 @@ fn disconnected_controller_leaves_other_clients_work_and_results_intact() {
     drop(controller);
     drop(abandoned);
 
-    let daemon = script.with_proxy(
-        "org.freedesktop.DBus",
-        "/org/freedesktop/DBus",
-        CALL_TIMEOUT,
-    );
-    let deadline = Instant::now() + CALL_TIMEOUT;
-    for owner in &disconnected {
-        loop {
-            let (present,): (bool,) = daemon
-                .method_call("org.freedesktop.DBus", "NameHasOwner", (owner.as_str(),))
-                .unwrap();
-            if !present {
-                break;
-            }
-            assert!(Instant::now() < deadline, "client did not disconnect");
-            thread::sleep(Duration::from_millis(1));
-        }
-    }
+    wait_until_disconnected(&script, &disconnected);
 
     assert_eq!(
         result(&dispatch, applied),
@@ -188,6 +171,27 @@ fn disconnected_controller_leaves_other_clients_work_and_results_intact() {
     let release = next();
     assert_eq!(release.1, REQUEST_REGISTER_HOTKEYS);
     assert_eq!(release.7, "[]");
+}
+
+fn wait_until_disconnected(connection: &Connection, names: &[String]) {
+    let daemon = connection.with_proxy(
+        "org.freedesktop.DBus",
+        "/org/freedesktop/DBus",
+        CALL_TIMEOUT,
+    );
+    let deadline = Instant::now() + CALL_TIMEOUT;
+    for owner in names {
+        loop {
+            let (present,): (bool,) = daemon
+                .method_call("org.freedesktop.DBus", "NameHasOwner", (owner.as_str(),))
+                .unwrap();
+            if !present {
+                break;
+            }
+            assert!(Instant::now() < deadline, "client did not disconnect");
+            thread::sleep(Duration::from_millis(1));
+        }
+    }
 }
 
 #[test]

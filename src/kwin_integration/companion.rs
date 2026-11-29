@@ -225,7 +225,7 @@ impl CompanionState {
         let slots = u32::try_from(self.requests.len()).unwrap_or(u32::MAX);
         let budget = CALL_TIMEOUT * slots.saturating_add(1);
         let id = self.push_request(Some(sender), Some(now + budget), kind);
-        (id, budget.as_millis() as u64)
+        (id, u64::try_from(budget.as_millis()).unwrap_or(u64::MAX))
     }
 
     fn push_request(

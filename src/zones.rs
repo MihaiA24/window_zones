@@ -65,10 +65,18 @@ impl ZoneDefinition {
 }
 
 fn percent_span(start: u32, length: u32, dimension: u32) -> (u32, u32) {
-    let to_pixel = |percent: u32| (u64::from(dimension) * u64::from(percent.min(100)) / 100) as u32;
+    // At most 100% of the dimension always fits, so the fallback is never taken.
+    let to_pixel = |percent: u32| {
+        u32::try_from(u64::from(dimension) * u64::from(percent.min(100)) / 100).unwrap_or(dimension)
+    };
     let end = to_pixel(start.saturating_add(length));
     let start = to_pixel(start).min(dimension.saturating_sub(1));
-    (start, (end - start).max(dimension.min(1)))
+    (start, at_least_one_pixel(end - start, dimension))
+}
+
+/// Keeps a span inside a nonempty dimension at least one pixel across.
+fn at_least_one_pixel(span: u32, dimension: u32) -> u32 {
+    span.max(dimension.min(1))
 }
 
 pub fn built_in_zone_from_name(name: &str) -> Option<BuiltInZone> {
@@ -130,22 +138,22 @@ pub fn rect_for_built_in_zone(zone: BuiltInZone, usable_area: Rect) -> Rect {
 }
 
 fn left_fraction(area: Rect, denominator: u32) -> Rect {
-    let width = (area.width / denominator).max(area.width.min(1));
+    let width = at_least_one_pixel(area.width / denominator, area.width);
     Rect::new(area.x, area.y, width, area.height)
 }
 
 fn right_fraction(area: Rect, denominator: u32) -> Rect {
-    let width = (area.width / denominator).max(area.width.min(1));
+    let width = at_least_one_pixel(area.width / denominator, area.width);
     Rect::new(area.right() - width as i32, area.y, width, area.height)
 }
 
 fn top_half(area: Rect) -> Rect {
-    let height = (area.height / 2).max(area.height.min(1));
+    let height = at_least_one_pixel(area.height / 2, area.height);
     Rect::new(area.x, area.y, area.width, height)
 }
 
 fn bottom_half(area: Rect) -> Rect {
-    let height = (area.height / 2).max(area.height.min(1));
+    let height = at_least_one_pixel(area.height / 2, area.height);
     Rect::new(area.x, area.bottom() - height as i32, area.width, height)
 }
 

@@ -14,6 +14,10 @@ pub fn diagnostic(message: fmt::Arguments<'_>) {
 }
 
 /// Prevents an explicit append-only sink from modifying the config.
+///
+/// # Errors
+///
+/// Returns `InvalidInput` when `log` names, links to or is the same file as `config`.
 pub fn check_log_path(log: &Path, config: &Path) -> io::Result<()> {
     if log == config
         || same_file(log, config)

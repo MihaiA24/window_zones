@@ -805,7 +805,7 @@ mod tests {
                 direction: Direction::Right,
             })
         );
-        assert!(fake.moves.is_empty());
+        assert_eq!(fake.moves, []);
     }
 
     #[test]

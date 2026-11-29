@@ -8,14 +8,6 @@
         "SessionIdentity::Unresolved(format!(\"unrecognized XDG_SESSION_TYPE={value:?}\"))": 1
       }
     },
-    "src/application/cli/init.rs": {
-      "clippy::items_after_statements": {
-        "static NEXT_TEMP: AtomicUsize = AtomicUsize::new(0);": 1
-      },
-      "clippy::needless_continue": {
-        "Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,": 1
-      }
-    },
     "src/application/cli/mod.rs": {
       "clippy::implicit_clone": {
         "*hotkey = arg.to_string();": 1
@@ -146,7 +138,7 @@
     },
     "src/executor.rs": {
       "clippy::assert_is_empty": {
-        "assert!(fake.moves.is_empty());": 6
+        "assert!(fake.moves.is_empty());": 5
       },
       "clippy::cast_possible_wrap": {
         "area.x + ((area.width - width) / 2) as i32,": 1,
@@ -230,11 +222,6 @@
         "pub fn new() -> Self {": 2
       }
     },
-    "src/kwin_integration/companion.rs": {
-      "clippy::cast_possible_truncation": {
-        "(id, budget.as_millis() as u64)": 1
-      }
-    },
     "src/kwin_integration/kglobalaccel.rs": {
       "clippy::map_unwrap_or": {
         "winner.get(1).map(String::as_str).unwrap_or(\"none\")": 1
@@ -299,7 +286,6 @@
         "assert!(state.registered_hotkeys.is_empty());": 1
       },
       "clippy::too_many_lines": {
-        "fn disconnected_controller_leaves_other_clients_work_and_results_intact() {": 1,
         "fn real_service_hotkey_polling_never_claims_controller() {": 1
       },
       "clippy::unchecked_time_subtraction": {
@@ -307,9 +293,6 @@
       }
     },
     "src/logging.rs": {
-      "clippy::missing_errors_doc": {
-        "pub fn check_log_path(log: &Path, config: &Path) -> io::Result<()> {": 1
-      },
       "clippy::must_use_candidate": {
         "pub fn new(path: &Path, session: &'static str) -> Self {": 1
       },
@@ -394,11 +377,6 @@
         "pub fn new(window: WindowId, target: Rect) -> Self {": 1
       }
     },
-    "src/windows_window_system.rs": {
-      "clippy::if_not_else": {
-        "Err(if observed != before {": 1
-      }
-    },
     "src/x11_window_system.rs": {
       "clippy::cast_possible_truncation": {
         "(bottom_edge - top_edge).max(0) as u32,": 1,
@@ -443,9 +421,6 @@
       "clippy::default_trait_access": {
         "Default::default()": 2
       },
-      "clippy::items_after_statements": {
-        "use x11rb::protocol::xproto::{KEY_PRESS_EVENT, KEY_RELEASE_EVENT};": 1
-      },
       "clippy::must_use_candidate": {
         "pub fn new() -> Self {": 1
       },
@@ -463,9 +438,6 @@
       }
     },
     "src/zones.rs": {
-      "clippy::cast_possible_truncation": {
-        "let to_pixel = |percent: u32| (u64::from(dimension) * u64::from(percent.min(100)) / 100) as u32;": 1
-      },
       "clippy::cast_possible_wrap": {
         "Rect::new(area.right() - width as i32, area.y, width, area.height)": 1,
         "Rect::new(area.x, area.bottom() - height as i32, area.width, height)": 1,
@@ -497,14 +469,6 @@
     "src/application/backends/window_system.rs": {
       "clippy::match_wildcard_for_single_variants": {
         "_ => None,": 1
-      }
-    },
-    "src/application/cli/init.rs": {
-      "clippy::items_after_statements": {
-        "static NEXT_TEMP: AtomicUsize = AtomicUsize::new(0);": 1
-      },
-      "clippy::needless_continue": {
-        "Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,": 1
       }
     },
     "src/application/cli/mod.rs": {
@@ -621,7 +585,7 @@
     },
     "src/executor.rs": {
       "clippy::assert_is_empty": {
-        "assert!(fake.moves.is_empty());": 6
+        "assert!(fake.moves.is_empty());": 5
       },
       "clippy::cast_possible_wrap": {
         "area.x + ((area.width - width) / 2) as i32,": 1,
@@ -670,9 +634,6 @@
       }
     },
     "src/logging.rs": {
-      "clippy::missing_errors_doc": {
-        "pub fn check_log_path(log: &Path, config: &Path) -> io::Result<()> {": 1
-      },
       "clippy::must_use_candidate": {
         "pub fn new(path: &Path, session: &'static str) -> Self {": 1
       },
@@ -756,15 +717,7 @@
         "pub fn new(window: WindowId, target: Rect) -> Self {": 1
       }
     },
-    "src/windows_window_system.rs": {
-      "clippy::if_not_else": {
-        "Err(if observed != before {": 1
-      }
-    },
     "src/zones.rs": {
-      "clippy::cast_possible_truncation": {
-        "let to_pixel = |percent: u32| (u64::from(dimension) * u64::from(percent.min(100)) / 100) as u32;": 1
-      },
       "clippy::cast_possible_wrap": {
         "Rect::new(area.right() - width as i32, area.y, width, area.height)": 1,
         "Rect::new(area.x, area.bottom() - height as i32, area.width, height)": 1,
@@ -788,14 +741,6 @@
     "src/application/backends/window_system.rs": {
       "clippy::match_wildcard_for_single_variants": {
         "_ => None,": 1
-      }
-    },
-    "src/application/cli/init.rs": {
-      "clippy::items_after_statements": {
-        "static NEXT_TEMP: AtomicUsize = AtomicUsize::new(0);": 1
-      },
-      "clippy::needless_continue": {
-        "Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,": 1
       }
     },
     "src/application/cli/mod.rs": {
@@ -894,7 +839,7 @@
     },
     "src/executor.rs": {
       "clippy::assert_is_empty": {
-        "assert!(fake.moves.is_empty());": 6
+        "assert!(fake.moves.is_empty());": 5
       },
       "clippy::cast_possible_wrap": {
         "area.x + ((area.width - width) / 2) as i32,": 1,
@@ -953,9 +898,6 @@
       }
     },
     "src/logging.rs": {
-      "clippy::missing_errors_doc": {
-        "pub fn check_log_path(log: &Path, config: &Path) -> io::Result<()> {": 1
-      },
       "clippy::must_use_candidate": {
         "pub fn new(path: &Path, session: &'static str) -> Self {": 1
       },
@@ -1029,9 +971,6 @@
         "if unsafe { GetWindowLongW(hwnd, GWL_STYLE) } as u32 & WS_THICKFRAME.0 == 0 {": 1,
         "let style = unsafe { GetWindowLongW(hwnd, GWL_STYLE) } as u32;": 1
       },
-      "clippy::if_not_else": {
-        "Err(if observed != before {": 1
-      },
       "clippy::must_use_candidate": {
         "pub fn new() -> Self {": 1
       },
@@ -1040,9 +979,6 @@
       }
     },
     "src/zones.rs": {
-      "clippy::cast_possible_truncation": {
-        "let to_pixel = |percent: u32| (u64::from(dimension) * u64::from(percent.min(100)) / 100) as u32;": 1
-      },
       "clippy::cast_possible_wrap": {
         "Rect::new(area.right() - width as i32, area.y, width, area.height)": 1,
         "Rect::new(area.x, area.bottom() - height as i32, area.width, height)": 1,

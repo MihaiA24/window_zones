@@ -410,10 +410,10 @@ fn verify_placement(before: Rect, target: Rect, observed: Rect) -> Result<(), Wi
     let message = format!(
         "Windows window did not apply placement: requested {target:?}, observed {observed:?}"
     );
-    Err(if observed != before {
-        WindowSystemError::PartialMove { observed, message }
-    } else {
+    Err(if observed == before {
         WindowSystemError::Platform(message)
+    } else {
+        WindowSystemError::PartialMove { observed, message }
     })
 }
 

@@ -934,7 +934,9 @@ mod tests {
     #[ignore = "requires WZ_X11_TEST_DISPLAY pointing at an isolated X server"]
     fn x11_real_server_grabs_are_exclusive_atomic_and_released() {
         use std::time::Instant;
-        use x11rb::protocol::xproto::{CreateWindowAux, EventMask, InputFocus, WindowClass};
+        use x11rb::protocol::xproto::{
+            CreateWindowAux, EventMask, InputFocus, KEY_PRESS_EVENT, KEY_RELEASE_EVENT, WindowClass,
+        };
         use x11rb::protocol::xtest::ConnectionExt as XTestConnectionExt;
 
         let display =
@@ -1092,7 +1094,6 @@ mod tests {
         listener
             .register_hotkeys(&["ctrl+f8".to_string(), "ctrl+f9".to_string()])
             .unwrap();
-        use x11rb::protocol::xproto::{KEY_PRESS_EVENT, KEY_RELEASE_EVENT};
         inject(KEY_PRESS_EVENT, ctrl);
         inject(KEY_PRESS_EVENT, f8);
         inject(KEY_PRESS_EVENT, f9);
