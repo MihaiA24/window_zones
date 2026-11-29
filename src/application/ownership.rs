@@ -11,7 +11,7 @@ pub(super) const EXIT_ALREADY_RUNNING: u8 = 75;
 /// the hotkeys at a time.
 #[derive(Debug)]
 pub(super) struct InstanceLock {
-    _file: File,
+    file: File,
     pub(super) pid_path: PathBuf,
 }
 
@@ -20,6 +20,9 @@ impl Drop for InstanceLock {
         // Keep the lock held while removing its sidecar; never unlink the lock
         // file, or another process could lock a different inode.
         let _ = fs::remove_file(&self.pid_path);
+        // A child forked by another thread shares this lock until it execs;
+        // closing only this descriptor would leave the lock held meanwhile.
+        let _ = self.file.unlock();
     }
 }
 
@@ -116,10 +119,7 @@ pub(super) fn acquire_instance_lock(path: &Path) -> Result<InstanceLock, Instanc
                 .create_new(true)
                 .open(&pid_path)
                 .and_then(|mut pid| write!(pid, "{}", std::process::id()));
-            Ok(InstanceLock {
-                _file: file,
-                pid_path,
-            })
+            Ok(InstanceLock { file, pid_path })
         }
         Err(fs::TryLockError::WouldBlock) => {
             let owner = fs::read_to_string(&pid_path).unwrap_or_default();
