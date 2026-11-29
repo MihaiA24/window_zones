@@ -1194,6 +1194,24 @@ mod tests {
             .check()
         }
 
+        fn set_locks(
+            conn: &RustConnection,
+            affect: ModMask,
+            locks: ModMask,
+        ) -> Result<(), ReplyError> {
+            conn.xkb_latch_lock_state(
+                u16::from(xkb::ID::USE_CORE_KBD),
+                affect,
+                locks,
+                false,
+                xkb::Group::M1,
+                ModMask::default(),
+                false,
+                0,
+            )?
+            .check()
+        }
+
         struct RestoreMapping<'a> {
             conn: &'a RustConnection,
             min: u8,
@@ -1202,6 +1220,7 @@ mod tests {
             modifiers: GetModifierMappingReply,
             xkb: xkb::GetMapReply,
             group: xkb::Group,
+            locked_mods: ModMask,
         }
         impl Drop for RestoreMapping<'_> {
             fn drop(&mut self) {
@@ -1222,6 +1241,7 @@ mod tests {
                     self.xkb.map.syms_rtrn.clone().unwrap(),
                 );
                 let _ = set_group(self.conn, self.group);
+                let _ = set_locks(self.conn, ModMask::from(0xffu16), self.locked_mods);
             }
         }
 
@@ -1234,6 +1254,11 @@ mod tests {
         let root = observer.setup().roots[screen].root;
         let min = observer.setup().min_keycode;
         let count = observer.setup().max_keycode - min + 1;
+        let state = observer
+            .xkb_get_state(u16::from(xkb::ID::USE_CORE_KBD))
+            .unwrap()
+            .reply()
+            .unwrap();
         let saved = RestoreMapping {
             conn: &observer,
             min,
@@ -1245,12 +1270,8 @@ mod tests {
                 .unwrap(),
             modifiers: observer.get_modifier_mapping().unwrap().reply().unwrap(),
             xkb: keyboard_mapping(&observer).unwrap(),
-            group: observer
-                .xkb_get_state(u16::from(xkb::ID::USE_CORE_KBD))
-                .unwrap()
-                .reply()
-                .unwrap()
-                .group,
+            group: state.group,
+            locked_mods: state.locked_mods,
         };
         let width = saved.keyboard.keysyms_per_keycode;
         let code = |hotkey: &str| {
@@ -1448,6 +1469,93 @@ mod tests {
                 .status,
             MappingStatus::SUCCESS
         );
+
+        // Lock a Scroll Lock moved to a modifier slot that was not a lock; the chord must still fire.
+        let scroll_lock = code("ctrl+scrolllock");
+        let scroll_slot = [5, 7, 6, 4, 3]
+            .into_iter()
+            .find(|slot| locks & (1 << slot) == 0)
+            .unwrap();
+        let mut groups: Vec<Vec<u8>> = saved
+            .modifiers
+            .keycodes
+            .chunks_exact(per_modifier)
+            .map(|codes| {
+                codes
+                    .iter()
+                    .copied()
+                    .filter(|code| *code != 0 && *code != scroll_lock)
+                    .collect()
+            })
+            .collect();
+        groups[scroll_slot].push(scroll_lock);
+        let scroll_width = groups.iter().map(Vec::len).max().unwrap();
+        let mut scroll_codes = Vec::new();
+        for mut group in groups {
+            group.resize(scroll_width, 0);
+            scroll_codes.extend(group);
+        }
+        assert_eq!(
+            observer
+                .set_modifier_mapping(&scroll_codes)
+                .unwrap()
+                .reply()
+                .unwrap()
+                .status,
+            MappingStatus::SUCCESS
+        );
+        let scroll_mask = 1u16 << scroll_slot;
+        let mut scroll_listener = X11HotkeySystem::with_display(Some(display.clone()));
+        scroll_listener
+            .register_hotkeys(&["ctrl+f8".to_string()])
+            .unwrap();
+        set_locks(&observer, scroll_mask.into(), scroll_mask.into()).unwrap();
+        assert_eq!(
+            u16::from(observer.query_pointer(root).unwrap().reply().unwrap().mask) & scroll_mask,
+            scroll_mask,
+            "Scroll Lock did not lock its modifier slot"
+        );
+        for (event, key) in [
+            (x11rb::protocol::xproto::KEY_PRESS_EVENT, ctrl),
+            (x11rb::protocol::xproto::KEY_PRESS_EVENT, f8),
+            (x11rb::protocol::xproto::KEY_RELEASE_EVENT, f8),
+            (x11rb::protocol::xproto::KEY_RELEASE_EVENT, ctrl),
+        ] {
+            observer
+                .xtest_fake_input(event, key, 0, root, 0, 0, 0)
+                .unwrap()
+                .check()
+                .unwrap();
+        }
+        let deadline = Instant::now() + Duration::from_secs(2);
+        loop {
+            if let Some(event) = scroll_listener.next_hotkey().unwrap() {
+                assert_eq!(
+                    event,
+                    HotkeyEvent::Pressed {
+                        hotkey: "ctrl+f8".to_string()
+                    }
+                );
+                break;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "a locked Scroll Lock blocked the accelerator"
+            );
+            thread::sleep(Duration::from_millis(5));
+        }
+        drop(scroll_listener);
+        set_locks(&observer, scroll_mask.into(), ModMask::default()).unwrap();
+        assert_eq!(
+            observer
+                .set_modifier_mapping(&saved.modifiers.keycodes)
+                .unwrap()
+                .reply()
+                .unwrap()
+                .status,
+            MappingStatus::SUCCESS
+        );
+
         let mut listener = X11HotkeySystem::with_display(Some(display));
         listener.register_hotkeys(&["ctrl+f7".to_string()]).unwrap();
 

@@ -173,8 +173,8 @@ The X11 adapter owns exclusive `XGrabKey` accelerators. Mapped Caps Lock, Num Lo
 
 Pure X11 checks run with `cargo test --lib x11`. The ignored `x11_real_server_grabs_are_exclusive_atomic_and_released` test requires `WZ_X11_TEST_DISPLAY` and, when authentication is enabled, `XAUTHORITY` for an isolated X server, never the user's desktop. Use Xvfb or a separate rootful `Xwayland -geometry 800x600 -shm` on an isolated headless compositor, without `-enable-ei-portal`. Run it with `cargo test --lib x11_real_server_grabs_are_exclusive_atomic_and_released -- --ignored`.
 The gate runs both `x11_real_server*` tests serially on its own display,
-including overlapping chords, auto-repeat, remapping, and a nonstandard Num Lock
-slot. The gate adds nonzero GTK shadow extents to the owned editor and checks
+including overlapping chords, auto-repeat, remapping, a nonstandard Num Lock
+slot, and a chord pressed while a mapped Scroll Lock is locked. The gate adds nonzero GTK shadow extents to the owned editor and checks
 that placement aligns the visible frame. It also temporarily
 constrains its owned client's minimum size, requires a partial-frame error,
 and observes exact Restore before restoring the original hints and baseline.
