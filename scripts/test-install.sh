@@ -173,10 +173,11 @@ elif name == 'systemctl':
     if ' '.join(args) == os.environ.get('WZI_SYSTEMD_FAIL'):
         sys.exit('fixture systemctl failure: ' + ' '.join(args))
     if action == 'enable':
-        link = config / 'systemd/user/graphical-session.target.wants' / unit
-        link.parent.mkdir(parents=True, exist_ok=True)
-        if not link.exists():
-            link.symlink_to(config / 'systemd/user' / unit)
+        for unit in args[1:]:
+            link = config / 'systemd/user/graphical-session.target.wants' / unit
+            link.parent.mkdir(parents=True, exist_ok=True)
+            if not link.exists():
+                link.symlink_to(config / 'systemd/user' / unit)
     elif action in ('disable', 'stop'):
         stop(unit)
         if action == 'disable':
@@ -601,6 +602,8 @@ with tempfile.TemporaryDirectory(prefix='window-zones-installer-') as temporary:
                 assert file.is_file() and file.read_bytes() == contents, f'cutover changed {file}'
             assert previous_launcher.poll() is None and all(identity(pid) for pid in previous_pids), \
                 'cutover stopped live XDG autostart before enabling the replacement'
+            assert not (config / 'systemd/user/graphical-session.target.wants/window-zones-kwin.service').exists(), \
+                'failed cutover left the KWin companion unit enabled beside its XDG launcher'
 
         refused_prefix = base / 'no-kwin'
         result = install(refused_prefix, '--autostart', expect_exit=1)
@@ -615,7 +618,7 @@ with tempfile.TemporaryDirectory(prefix='window-zones-installer-') as temporary:
         assert str(app_unit) in result.stderr, 'installer failed before the expected unit write'
         require_old_autostart()
         app_unit.rmdir()
-        for failure in ('daemon-reload', 'enable window-zones.service'):
+        for failure in ('daemon-reload', 'enable window-zones-kwin.service window-zones.service'):
             env['WZI_SYSTEMD_FAIL'] = failure
             result = install(replacement, '--kwin-script', '--autostart', expect_exit=1)
             assert f'fixture systemctl failure: {failure}' in result.stderr

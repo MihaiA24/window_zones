@@ -203,7 +203,9 @@ WantedBy=graphical-session.target
 The installer substitutes and escapes the absolute installed binary path.
 It selects systemd only when the user manager is reachable and
 `graphical-session.target` is active, then reloads/enables the owned units and
-requests startup. Diagnostics report the observed service state, including
+requests startup. The App and KWin companion units are enabled in one call, so
+if systemd refuses either, neither is enabled and the XDG login entries stay.
+Diagnostics report the observed service state, including
 duplicate-owner exit 75, rather than assuming a successful start job is a live App.
 On GNOME, when the companion is not on the session bus yet (it was just
 installed and GNOME Shell loads it at login), the service is only enabled and

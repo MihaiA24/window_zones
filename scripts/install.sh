@@ -739,10 +739,12 @@ WantedBy=graphical-session.target
 EOF
     fi
     systemctl --user daemon-reload
+    autostart_units=(window-zones.service)
     if [[ "$KDE_AUTOSTART" -eq 1 ]]; then
-      systemctl --user enable window-zones-kwin.service
+      autostart_units=(window-zones-kwin.service window-zones.service)
     fi
-    systemctl --user enable window-zones.service
+    # One call: systemd checks every unit before linking any, so a refusal enables neither.
+    systemctl --user enable "${autostart_units[@]}"
     if [[ "$KDE_AUTOSTART" -eq 1 ]]; then
       retire_xdg_autostart "$KWIN_AUTOSTART_FILE" kwin
       stop_kde_session
