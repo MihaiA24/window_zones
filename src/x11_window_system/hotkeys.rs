@@ -28,6 +28,8 @@ enum Command {
 
 type Grabs = BTreeMap<(u8, u16), String>;
 
+const LOCK_KEYSYMS: &[u32] = &[0xffe5, 0xff7f, 0xff14]; // Caps, Num, Scroll Lock.
+
 impl X11HotkeySystem {
     pub fn new() -> Self {
         Self::with_display(None)
@@ -140,10 +142,11 @@ fn run_listener(
     let (conn, screen) =
         x11rb::connect(display).map_err(|error| unavailable(format!("open display: {error}")))?;
     let root = conn.setup().roots[screen].root;
-    enable_detectable_repeat(&conn)?;
+    enable_xkb(&conn)?;
     let mut grabs = Grabs::new();
     let mut accepted = Vec::new();
     let mut pressed = [false; 256];
+    let mut grabbing_key = None;
     loop {
         match commands.recv_timeout(Duration::from_millis(5)) {
             Ok(Command::Register(hotkeys, response)) => {
@@ -173,6 +176,7 @@ fn run_listener(
         {
             match event {
                 Event::KeyPress(event) => {
+                    grabbing_key.get_or_insert(event.detail);
                     if std::mem::replace(&mut pressed[usize::from(event.detail)], true) {
                         continue;
                     }
@@ -184,7 +188,13 @@ fn run_listener(
                     }
                 }
                 Event::KeyRelease(event) => {
-                    pressed[usize::from(event.detail)] = false;
+                    if grabbing_key == Some(event.detail) {
+                        // Other held keys may be released after X ends this grab.
+                        pressed.fill(false);
+                        grabbing_key = None;
+                    } else {
+                        pressed[usize::from(event.detail)] = false;
+                    }
                 }
                 event if keyboard_mapping_changed(&event) => {
                     // A rejected remap cannot retain grabs for the old physical keys.
@@ -219,32 +229,33 @@ fn keyboard_mapping_changed(event: &Event) -> bool {
     }
 }
 
-fn enable_detectable_repeat(conn: &RustConnection) -> Result<(), HotkeySystemError> {
+fn enable_xkb(conn: &RustConnection) -> Result<(), HotkeySystemError> {
     let extension = conn
         .xkb_use_extension(1, 0)
         .map_err(|error| unavailable(format!("enable XKB: {error}")))?
         .reply()
         .map_err(|error| unavailable(format!("enable XKB: {error}")))?;
     if !extension.supported {
-        return Err(unavailable(
-            "enable XKB detectable auto-repeat (XKB 1.0 is required)",
-        ));
+        return Err(unavailable("enable XKB (XKB 1.0 is required)"));
     }
-    let repeat = xkb::PerClientFlag::DETECTABLE_AUTO_REPEAT;
+    let flags =
+        xkb::PerClientFlag::DETECTABLE_AUTO_REPEAT | xkb::PerClientFlag::GRABS_USE_XKB_STATE;
     let reply = conn
         .xkb_per_client_flags(
             u16::from(xkb::ID::USE_CORE_KBD),
-            repeat,
-            repeat,
+            flags,
+            flags,
             xkb::BoolCtrl::default(),
             xkb::BoolCtrl::default(),
             xkb::BoolCtrl::default(),
         )
-        .map_err(|error| unavailable(format!("enable detectable auto-repeat: {error}")))?
+        .map_err(|error| unavailable(format!("set XKB client flags: {error}")))?
         .reply()
-        .map_err(|error| unavailable(format!("enable detectable auto-repeat: {error}")))?;
-    if reply.value & repeat != repeat {
-        return Err(unavailable("enable XKB detectable auto-repeat"));
+        .map_err(|error| unavailable(format!("set XKB client flags: {error}")))?;
+    if reply.supported & flags != flags || reply.value & flags != flags {
+        return Err(unavailable(
+            "enable XKB detectable auto-repeat and XKB grab state",
+        ));
     }
     let map = xkb::MapPart::KEY_TYPES
         | xkb::MapPart::KEY_SYMS
@@ -330,7 +341,7 @@ fn grabs_for_mapping(
         .types_rtrn
         .as_deref()
         .ok_or_else(|| unavailable("read XKB key types"))?;
-    let locks = modifier_mask(min_keycode, symbols, modifier_keycodes, &[0xffe5, 0xff7f]);
+    let locks = modifier_mask(min_keycode, symbols, modifier_keycodes, LOCK_KEYSYMS);
     let mut grabs = Grabs::new();
     for hotkey in hotkeys {
         let (keysym, modifiers) = parse_hotkey(hotkey)?;
@@ -726,6 +737,18 @@ mod tests {
     }
 
     #[test]
+    fn x11_hotkeys_ignore_the_mapped_scroll_lock_slot() {
+        let mapping = keyboard_map(1, &[&[0x61], &[0xffe3], &[0xff14]]);
+        let modifier_codes = [0, 0, 9, 0, 0, 0, 0, 10];
+        let grabs =
+            grabs_for_mapping(&["ctrl+a".to_string()], 8, &mapping, 0, &modifier_codes).unwrap();
+        assert_eq!(
+            grabs.keys().copied().collect::<Vec<_>>(),
+            [(8, 4), (8, 132)]
+        );
+    }
+
+    #[test]
     fn x11_hotkeys_rebuild_keycodes_and_locks_without_changing_accepted_bindings() {
         let accepted = ["ctrl+y".to_string()];
         let before = grabs_for_mapping(
@@ -911,7 +934,9 @@ mod tests {
     #[ignore = "requires WZ_X11_TEST_DISPLAY pointing at an isolated X server"]
     fn x11_real_server_grabs_are_exclusive_atomic_and_released() {
         use std::time::Instant;
-        use x11rb::protocol::xproto::{CreateWindowAux, EventMask, InputFocus, WindowClass};
+        use x11rb::protocol::xproto::{
+            CreateWindowAux, EventMask, InputFocus, KEY_PRESS_EVENT, KEY_RELEASE_EVENT, WindowClass,
+        };
         use x11rb::protocol::xtest::ConnectionExt as XTestConnectionExt;
 
         let display =
@@ -919,7 +944,7 @@ mod tests {
         assert_ne!(display, ":0", "never test on the user's desktop");
         let (observer, screen) = x11rb::connect(Some(&display)).unwrap();
         let root = observer.setup().roots[screen].root;
-        enable_detectable_repeat(&observer).unwrap();
+        enable_xkb(&observer).unwrap();
         let (competitor, _) = x11rb::connect(Some(&display)).unwrap();
         let window = observer.generate_id().unwrap();
         observer
@@ -984,7 +1009,7 @@ mod tests {
             keyboard.first_key_sym,
             symbols,
             &modifiers.keycodes,
-            &[0xffe5, 0xff7f],
+            LOCK_KEYSYMS,
         );
         let ctrl = keyboard.first_key_sym
             + u8::try_from(
@@ -1018,30 +1043,32 @@ mod tests {
                 .unwrap();
         };
         while observer.poll_for_event().unwrap().is_some() {}
-        inject(x11rb::protocol::xproto::KEY_PRESS_EVENT, ctrl);
+        inject(KEY_PRESS_EVENT, ctrl);
         assert_eq!(
             u16::from(observer.query_pointer(root).unwrap().reply().unwrap().mask) & 4,
             4,
             "XTEST input must reach this X server; use Xvfb or rootful XWayland without the EI portal"
         );
-        inject(x11rb::protocol::xproto::KEY_PRESS_EVENT, f8);
-        inject(x11rb::protocol::xproto::KEY_PRESS_EVENT, f8); // No release: detectable repeat is suppressed.
+        inject(KEY_PRESS_EVENT, f8);
+        inject(KEY_PRESS_EVENT, f8); // No release: detectable repeat is suppressed.
         thread::sleep(Duration::from_millis(900)); // Exercise server-generated auto-repeat too.
-        inject(x11rb::protocol::xproto::KEY_RELEASE_EVENT, f8);
-        inject(x11rb::protocol::xproto::KEY_RELEASE_EVENT, ctrl);
-        let deadline = Instant::now() + Duration::from_secs(2);
-        let event = loop {
-            if let Some(event) = listener.next_hotkey().unwrap() {
-                break event;
+        inject(KEY_RELEASE_EVENT, f8);
+        inject(KEY_RELEASE_EVENT, ctrl);
+        let next_pressed = |listener: &mut X11HotkeySystem| {
+            let deadline = Instant::now() + Duration::from_secs(2);
+            loop {
+                if let Some(event) = listener.next_hotkey().unwrap() {
+                    return event;
+                }
+                assert!(
+                    Instant::now() < deadline,
+                    "grabbed XTEST key did not reach listener"
+                );
+                thread::sleep(Duration::from_millis(5));
             }
-            assert!(
-                Instant::now() < deadline,
-                "grabbed XTEST key did not reach listener"
-            );
-            thread::sleep(Duration::from_millis(5));
         };
         assert_eq!(
-            event,
+            next_pressed(&mut listener),
             HotkeyEvent::Pressed {
                 hotkey: "ctrl+f8".to_string()
             }
@@ -1063,6 +1090,27 @@ mod tests {
             )
             .unwrap();
         }
+
+        listener
+            .register_hotkeys(&["ctrl+f8".to_string(), "ctrl+f9".to_string()])
+            .unwrap();
+        inject(KEY_PRESS_EVENT, ctrl);
+        inject(KEY_PRESS_EVENT, f8);
+        inject(KEY_PRESS_EVENT, f9);
+        inject(KEY_RELEASE_EVENT, f8); // Ends the active grab before F9 is released.
+        inject(KEY_RELEASE_EVENT, f9);
+        inject(KEY_PRESS_EVENT, f9);
+        inject(KEY_RELEASE_EVENT, f9);
+        inject(KEY_RELEASE_EVENT, ctrl);
+        for hotkey in ["ctrl+f8", "ctrl+f9", "ctrl+f9"] {
+            assert_eq!(
+                next_pressed(&mut listener),
+                HotkeyEvent::Pressed {
+                    hotkey: hotkey.to_string()
+                }
+            );
+        }
+
         listener.register_hotkeys(&["ctrl+f9".to_string()]).unwrap();
         for modifiers in lock_variants(4, locks) {
             grab(&competitor, f8, modifiers).unwrap(); // Replacing a set released old grabs.
@@ -1146,6 +1194,24 @@ mod tests {
             .check()
         }
 
+        fn set_locks(
+            conn: &RustConnection,
+            affect: ModMask,
+            locks: ModMask,
+        ) -> Result<(), ReplyError> {
+            conn.xkb_latch_lock_state(
+                u16::from(xkb::ID::USE_CORE_KBD),
+                affect,
+                locks,
+                false,
+                xkb::Group::M1,
+                ModMask::default(),
+                false,
+                0,
+            )?
+            .check()
+        }
+
         struct RestoreMapping<'a> {
             conn: &'a RustConnection,
             min: u8,
@@ -1154,6 +1220,7 @@ mod tests {
             modifiers: GetModifierMappingReply,
             xkb: xkb::GetMapReply,
             group: xkb::Group,
+            locked_mods: ModMask,
         }
         impl Drop for RestoreMapping<'_> {
             fn drop(&mut self) {
@@ -1174,6 +1241,7 @@ mod tests {
                     self.xkb.map.syms_rtrn.clone().unwrap(),
                 );
                 let _ = set_group(self.conn, self.group);
+                let _ = set_locks(self.conn, ModMask::from(0xffu16), self.locked_mods);
             }
         }
 
@@ -1181,11 +1249,16 @@ mod tests {
             std::env::var("WZ_X11_TEST_DISPLAY").expect("supply an isolated test DISPLAY");
         assert_ne!(display, ":0", "never change the user's keyboard mapping");
         let (observer, screen) = x11rb::connect(Some(&display)).unwrap();
-        enable_detectable_repeat(&observer).unwrap();
+        enable_xkb(&observer).unwrap();
         let (competitor, _) = x11rb::connect(Some(&display)).unwrap();
         let root = observer.setup().roots[screen].root;
         let min = observer.setup().min_keycode;
         let count = observer.setup().max_keycode - min + 1;
+        let state = observer
+            .xkb_get_state(u16::from(xkb::ID::USE_CORE_KBD))
+            .unwrap()
+            .reply()
+            .unwrap();
         let saved = RestoreMapping {
             conn: &observer,
             min,
@@ -1197,12 +1270,8 @@ mod tests {
                 .unwrap(),
             modifiers: observer.get_modifier_mapping().unwrap().reply().unwrap(),
             xkb: keyboard_mapping(&observer).unwrap(),
-            group: observer
-                .xkb_get_state(u16::from(xkb::ID::USE_CORE_KBD))
-                .unwrap()
-                .reply()
-                .unwrap()
-                .group,
+            group: state.group,
+            locked_mods: state.locked_mods,
         };
         let width = saved.keyboard.keysyms_per_keycode;
         let code = |hotkey: &str| {
@@ -1223,7 +1292,7 @@ mod tests {
             xkb_mapping.first_key_sym,
             symbols,
             &saved.modifiers.keycodes,
-            &[0xffe5, 0xff7f],
+            LOCK_KEYSYMS,
         );
         let grab = |keycode, modifiers: u16| {
             competitor
@@ -1400,6 +1469,93 @@ mod tests {
                 .status,
             MappingStatus::SUCCESS
         );
+
+        // Lock a Scroll Lock moved to a modifier slot that was not a lock; the chord must still fire.
+        let scroll_lock = code("ctrl+scrolllock");
+        let scroll_slot = [5, 7, 6, 4, 3]
+            .into_iter()
+            .find(|slot| locks & (1 << slot) == 0)
+            .unwrap();
+        let mut groups: Vec<Vec<u8>> = saved
+            .modifiers
+            .keycodes
+            .chunks_exact(per_modifier)
+            .map(|codes| {
+                codes
+                    .iter()
+                    .copied()
+                    .filter(|code| *code != 0 && *code != scroll_lock)
+                    .collect()
+            })
+            .collect();
+        groups[scroll_slot].push(scroll_lock);
+        let scroll_width = groups.iter().map(Vec::len).max().unwrap();
+        let mut scroll_codes = Vec::new();
+        for mut group in groups {
+            group.resize(scroll_width, 0);
+            scroll_codes.extend(group);
+        }
+        assert_eq!(
+            observer
+                .set_modifier_mapping(&scroll_codes)
+                .unwrap()
+                .reply()
+                .unwrap()
+                .status,
+            MappingStatus::SUCCESS
+        );
+        let scroll_mask = 1u16 << scroll_slot;
+        let mut scroll_listener = X11HotkeySystem::with_display(Some(display.clone()));
+        scroll_listener
+            .register_hotkeys(&["ctrl+f8".to_string()])
+            .unwrap();
+        set_locks(&observer, scroll_mask.into(), scroll_mask.into()).unwrap();
+        assert_eq!(
+            u16::from(observer.query_pointer(root).unwrap().reply().unwrap().mask) & scroll_mask,
+            scroll_mask,
+            "Scroll Lock did not lock its modifier slot"
+        );
+        for (event, key) in [
+            (x11rb::protocol::xproto::KEY_PRESS_EVENT, ctrl),
+            (x11rb::protocol::xproto::KEY_PRESS_EVENT, f8),
+            (x11rb::protocol::xproto::KEY_RELEASE_EVENT, f8),
+            (x11rb::protocol::xproto::KEY_RELEASE_EVENT, ctrl),
+        ] {
+            observer
+                .xtest_fake_input(event, key, 0, root, 0, 0, 0)
+                .unwrap()
+                .check()
+                .unwrap();
+        }
+        let deadline = Instant::now() + Duration::from_secs(2);
+        loop {
+            if let Some(event) = scroll_listener.next_hotkey().unwrap() {
+                assert_eq!(
+                    event,
+                    HotkeyEvent::Pressed {
+                        hotkey: "ctrl+f8".to_string()
+                    }
+                );
+                break;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "a locked Scroll Lock blocked the accelerator"
+            );
+            thread::sleep(Duration::from_millis(5));
+        }
+        drop(scroll_listener);
+        set_locks(&observer, scroll_mask.into(), ModMask::default()).unwrap();
+        assert_eq!(
+            observer
+                .set_modifier_mapping(&saved.modifiers.keycodes)
+                .unwrap()
+                .reply()
+                .unwrap()
+                .status,
+            MappingStatus::SUCCESS
+        );
+
         let mut listener = X11HotkeySystem::with_display(Some(display));
         listener.register_hotkeys(&["ctrl+f7".to_string()]).unwrap();
 
@@ -1492,7 +1648,7 @@ mod tests {
             xkb_mapping.first_key_sym,
             symbols,
             &modifier_codes,
-            &[0xffe5, 0xff7f],
+            LOCK_KEYSYMS,
         );
         for modifiers in lock_variants(4, locks & !new_locks).filter(|state| *state != 4) {
             let deadline = Instant::now() + Duration::from_secs(2);

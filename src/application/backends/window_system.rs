@@ -145,10 +145,7 @@ impl WindowSystem for RuntimeWindowSystem {
 
     fn transition_metrics(
         &self,
-    ) -> Result<
-        Option<window_zones::window_system::TransitionMetrics>,
-        window_zones::WindowSystemError,
-    > {
+    ) -> Result<Option<window_zones::window_system::TransitionMetrics>, WindowSystemError> {
         with_window_system!(self, system => system.transition_metrics())
     }
 }

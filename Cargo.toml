@@ -5,6 +5,32 @@ edition = "2024"
 description = "Platform-neutral core for a Rectangle-style window positioning utility."
 license = "MIT OR Apache-2.0"
 
+# Lint levels stay "warn" so local builds and installs never break on a new
+# toolchain warning; scripts/test.sh runs Cargo with CARGO_BUILD_WARNINGS=deny,
+# which turns every warning into an error.
+[lints.rust]
+# Compiler strict mode: allow-by-default rustc lints, held at zero violations.
+rust_2018_idioms = { level = "warn", priority = -1 }
+explicit_outlives_requirements = "warn"
+macro_use_extern_crate = "warn"
+meta_variable_misuse = "warn"
+missing_debug_implementations = "warn"
+redundant_imports = "warn"
+redundant_lifetimes = "warn"
+single_use_lifetimes = "warn"
+trivial_casts = "warn"
+trivial_numeric_casts = "warn"
+unit_bindings = "warn"
+unnameable_types = "warn"
+unreachable_pub = "warn"
+unused_import_braces = "warn"
+unused_lifetimes = "warn"
+unused_qualifications = "warn"
+
+[lints.clippy]
+# Existing pedantic hits are recorded in clippy-baseline.json; new ones fail.
+pedantic = { level = "warn", priority = -1 }
+
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

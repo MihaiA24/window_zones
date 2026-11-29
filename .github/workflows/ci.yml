@@ -12,6 +12,8 @@ jobs:
       - name: Install Linux build dependencies
         # qt6-declarative-dev-tools provides /usr/lib/qt6/bin/qmllint on Ubuntu.
         run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev pkg-config nodejs gjs qt6-declarative-dev-tools
+      - name: Install pinned Rust toolchain
+        run: rustup toolchain install
       - name: Run maintained checks
         run: PATH="/usr/lib/qt6/bin:$PATH" bash scripts/test.sh
 
@@ -23,9 +25,13 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows, macos]
+    defaults:
+      run:
+        # Git Bash on Windows; scripts/test.sh skips the Linux-only fixtures.
+        shell: bash
     steps:
       - uses: actions/checkout@v4
-      - name: Run tests
-        run: cargo test --locked
-      - name: Run clippy
-        run: cargo clippy --locked --all-targets --all-features -- -D warnings
+      - name: Install pinned Rust toolchain
+        run: rustup toolchain install
+      - name: Run maintained checks
+        run: bash scripts/test.sh

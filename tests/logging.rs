@@ -382,7 +382,7 @@ mod tray {
     fn tray_command(directory: &Directory, address: &str) -> Command {
         let config = directory.0.join("config.toml");
         fs::write(&config, window_zones::starter_config("Ctrl+Alt")).unwrap();
-        let mut command = super::command();
+        let mut command = command();
         command
             .arg("--config")
             .arg(config)

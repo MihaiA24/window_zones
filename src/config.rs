@@ -317,7 +317,6 @@ pub fn starter_config(chord: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Action, Binding};
 
     #[test]
     fn parses_normalized_bindings_with_kebab_case_actions() {

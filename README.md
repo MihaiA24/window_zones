@@ -77,7 +77,7 @@ Use these helper scripts for common workflows:
 
 - `./scripts/install.sh` — build and install the binary; optional `--gnome-extension`, `--kwin-script`, `--init-config`, `--autostart` (Linux systemd user service or macOS LaunchAgent), `--uninstall`.
 - `./scripts/run.sh` — run the binary with safe defaults for quick checks.
-- `./scripts/test.sh` — run formatting, test, and lint checks.
+- `./scripts/test.sh` — run every check: formatting, compiler strict mode, Clippy against its baseline, tests, and the script and extension checks. CI runs the same command.
 - `./scripts/smoke.sh` — run GNOME Wayland or Linux X11 Synthetic session Smoke runs; `gnome-live` runs the seated GNOME session checks.
 - [`.agents/skills/verify-window-zones/SKILL.md`](.agents/skills/verify-window-zones/SKILL.md) — checkout-owned verification CLI, maintained feature journeys, build freshness checks, and retained evidence.
 

@@ -6,18 +6,22 @@
 ./scripts/test.sh
 ```
 
-What this verifies:
+This is the single command for every check; all three CI jobs (Linux, Windows,
+macOS) run it. What it verifies:
 
 - `cargo fmt --all -- --check` (formatting)
+- `CARGO_BUILD_WARNINGS=deny cargo check --locked --all-targets --all-features`: compiler strict mode. The allow-by-default rustc lints in `Cargo.toml` `[lints.rust]` are turned on, and every warning is an error. Needs Cargo 1.97 or newer.
+- `scripts/clippy-baseline.py check`: Clippy's default and `pedantic` lints (`[lints.clippy]`). It fails on any warning that `clippy-baseline.json` does not record for the platform. Clippy is required, not skipped.
+- Linux only: the same `cargo check` and Clippy baseline for `x86_64-pc-windows-gnu` and `x86_64-apple-darwin`, so Windows and macOS code that the Linux build compiles out fails locally instead of first in CI. `rust-toolchain.toml` installs both targets. Native Windows/macOS behavior still runs only in their CI jobs.
 - `cargo test --locked` (unit + integration + doc tests)
-- `cargo clippy --locked --all-targets --all-features` (only if clippy is installed)
 - `bash -n` for every `scripts/**/*.sh` file, including sourced smoke modules and shell fixtures
 - `node --check gnome-extension/extension.js`
 - `gjs -m gnome-extension/tests/run.js` (GNOME Companion contract harness, only if `gjs` is installed)
-- Linux only: `bash scripts/test-install.sh` (isolated installer/service ownership and lifecycle, plus literal-prefix PATH suggestions for installed bash/zsh/fish). Other hosts explicitly skip this `/proc`-dependent fixture and continue the remaining checks; native macOS installation remains a separate verification path.
+- Linux only: `bash scripts/test-install.sh` (isolated installer and service ownership, XDG-to-systemd cutover and failure paths, and literal-prefix PATH suggestions for installed bash, zsh, and fish). Other hosts explicitly skip this `/proc`-dependent fixture and continue the remaining checks; native macOS installation remains a separate verification path.
 - `node kwin-script/tests/run.js` and `qmllint kwin-script/contents/code/main.js` when available (native Qt syntax)
 - module-aware Node syntax checks for JavaScript fixtures under `scripts/` and `src/`
 - Python parsing of every `scripts/**/*.py` file, including extracted smoke fixtures
+- `scripts/check-signals.py`: fails when a tracked script signals a process by bare PID (`os.kill`, `os.killpg`, `from os import kill`, shell `kill` including backslash-continued commands, `pkill`). Signal recorded processes through `scripts/smoke/owned_process.py` (`signal_identity(pid, start, signum)`, or `owned_process signal PID SIGNAL` in smoke modules). `scripts/check-signals.json` records the lines that predate the check and human-approved per-file exceptions with a reason and an expiry; code comments never exempt a line.
 - Linux only: `python3 .agents/skills/verify-window-zones/test_verify.py` (verifier ownership, completed-child observation, native-runtime cleanup, dry-run, freshness after nested Rust/shell/fixture additions, edits and removals, evidence retention, TUI dispatch errors, JSON mismatches, median/spread, and application-only clock scope). Other platforms explicitly skip this Linux harness and continue the Cargo checks.
 - Linux only: `python3 scripts/smoke/test_helpers.py` (owned-window selection, PID-reuse/orphan cleanup, signal exit, non-vacuous TUI responses, persistent helper build storage and COSMIC build source-drift refusal).
 
@@ -28,6 +32,19 @@ Rust dispatcher. Neither requires a running compositor session.
 Windows/macOS keycode coverage shares one canonical mapping table; reload tests
 retain binding equality and subsequent dispatch checks. Their CI jobs share a
 non-fail-fast matrix while retaining the `windows` and `macos` check names.
+
+### Lint baseline
+
+`rust-toolchain.toml` pins the Rust release, because lint results change between
+releases. `clippy-baseline.json` records the pedantic warnings that predate the
+gate, per platform. A warning counts as recorded when its file, lint and trimmed
+source line match an entry, so moving code around is fine, but editing a line
+that carries a recorded warning makes it new. Fix new warnings; do not record them.
+
+After fixing recorded warnings, shrink the baseline with
+`scripts/clippy-baseline.py update`. It only removes entries, and lints Windows
+and macOS through `cargo clippy --target`. When you bump the toolchain, run
+`update --accept-new` and review the added entries in the diff.
 
 The KWin Node harness and Rust-launched captured-frame fixture share
 `kwin-script/tests/clock.js`. Verifier cleanup and native smoke share
@@ -152,11 +169,13 @@ an observed-state wait, followed by captured-window identity and frame checks.
 The virtual pointer is created before leaving startup Overview because creating
 that device can reopen it.
 
-The X11 adapter owns exclusive `XGrabKey` accelerators (including CapsLock/NumLock variants); `xdotool` XTEST injection reaches these grabs without delivering the accelerator to the focused application. It does not require XRecord. The owned Openbox fixture uses an empty keyboard map so distro defaults do not preempt the test chords; a separate competing client proves real grab refusal.
+The X11 adapter owns exclusive `XGrabKey` accelerators. Mapped Caps Lock, Num Lock, and Scroll Lock do not affect the chord. `xdotool` XTEST injection reaches these grabs without delivering the accelerator to the focused application. It does not require XRecord. The owned Openbox fixture uses an empty keyboard map so distro defaults do not preempt the test chords; a separate competing client proves real grab refusal.
 
 Pure X11 checks run with `cargo test --lib x11`. The ignored `x11_real_server_grabs_are_exclusive_atomic_and_released` test requires `WZ_X11_TEST_DISPLAY` and, when authentication is enabled, `XAUTHORITY` for an isolated X server, never the user's desktop. Use Xvfb or a separate rootful `Xwayland -geometry 800x600 -shm` on an isolated headless compositor, without `-enable-ei-portal`. Run it with `cargo test --lib x11_real_server_grabs_are_exclusive_atomic_and_released -- --ignored`.
 The gate runs both `x11_real_server*` tests serially on its own display,
-including remapping and a nonstandard NumLock slot. It also temporarily
+including overlapping chords, auto-repeat, remapping, a nonstandard Num Lock
+slot, and a chord pressed while a mapped Scroll Lock is locked. The gate adds nonzero GTK shadow extents to the owned editor and checks
+that placement aligns the visible frame. It also temporarily
 constrains its owned client's minimum size, requires a partial-frame error,
 and observes exact Restore before restoring the original hints and baseline.
 

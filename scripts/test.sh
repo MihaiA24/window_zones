@@ -5,6 +5,9 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 
 cd "$PROJECT_ROOT"
+# Windows runners may lack `python3` or provide a Microsoft Store stub under that name.
+PYTHON=python3
+"$PYTHON" -c '' 2>/dev/null || PYTHON=python
 find "$SCRIPT_DIR" -type f -name '*.sh' -print0 |
   while IFS= read -r -d '' script; do
     bash -n "$script"
@@ -23,13 +26,15 @@ find "$SCRIPT_DIR" "$PROJECT_ROOT/src" -type f -name '*.js' -print0 |
   while IFS= read -r -d '' fixture; do
     node --input-type=module --check < "$fixture"
   done
-python3 - <<'PY'
+"$PYTHON" - <<'PY'
 import ast
 from pathlib import Path
 
 for path in Path("scripts").rglob("*.py"):
-    ast.parse(path.read_text(), filename=str(path))
+    ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
 PY
+# Recorded processes are signalled by PID/start identity, not bare PID (scripts/check-signals.py).
+"$PYTHON" "$SCRIPT_DIR/check-signals.py"
 # node accepts syntax QJSEngine rejects (object spread); qmllint is Qt's own parser.
 if command -v qmllint >/dev/null 2>&1; then
   qmllint "$PROJECT_ROOT/kwin-script/contents/code/main.js"
@@ -41,11 +46,24 @@ else
   echo "Skipping Linux-only smoke/verifier safety checks on $(uname -s)."
 fi
 
-cargo fmt --all -- --check
-cargo test --locked
-
-if command -v cargo-clippy >/dev/null 2>&1; then
-  cargo clippy --locked --all-targets --all-features -- -D warnings
-else
-  echo "cargo-clippy not installed. Skipping clippy checks."
+# CARGO_BUILD_WARNINGS=deny needs Cargo 1.97+; older Cargo ignores it and lets warnings pass.
+cargo_minor="$(cargo --version | sed -E 's/^cargo 1\.([0-9]+)\..*/\1/')"
+if ((cargo_minor < 97)); then
+  echo "scripts/test.sh needs Cargo 1.97 or newer; found $(cargo --version)." >&2
+  exit 1
 fi
+cargo fmt --all -- --check
+# Compiler strict mode: rustc lints from Cargo.toml [lints.rust]; any warning fails.
+CARGO_BUILD_WARNINGS=deny cargo check --locked --all-targets --all-features
+# Clippy default + pedantic lints fail on warnings clippy-baseline.json does not record.
+if [[ "$(uname -s)" == Linux ]]; then
+  # Windows and macOS code is cfg-gated out of the Linux build, so compile and lint it
+  # here before CI does. rust-toolchain.toml installs both targets.
+  for target in x86_64-pc-windows-gnu x86_64-apple-darwin; do
+    CARGO_BUILD_WARNINGS=deny cargo check --locked --all-targets --all-features --target "$target"
+  done
+  "$PYTHON" "$SCRIPT_DIR/clippy-baseline.py" check linux windows macos
+else
+  "$PYTHON" "$SCRIPT_DIR/clippy-baseline.py" check
+fi
+cargo test --locked
