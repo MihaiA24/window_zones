@@ -17,7 +17,8 @@ pub fn diagnostic(message: fmt::Arguments<'_>) {
 ///
 /// # Errors
 ///
-/// Returns `InvalidInput` when `log` names, links to or is the same file as `config`.
+/// Returns `InvalidInput` when `log` names or links to `config`, or, on Unix,
+/// is a hard link to it.
 pub fn check_log_path(log: &Path, config: &Path) -> io::Result<()> {
     if log == config
         || same_file(log, config)
