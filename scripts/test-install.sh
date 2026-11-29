@@ -173,11 +173,18 @@ elif name == 'systemctl':
     if ' '.join(args) == os.environ.get('WZI_SYSTEMD_FAIL'):
         sys.exit('fixture systemctl failure: ' + ' '.join(args))
     if action == 'enable':
+        conflicts = []
         for unit in args[1:]:
             link = config / 'systemd/user/graphical-session.target.wants' / unit
             link.parent.mkdir(parents=True, exist_ok=True)
-            if not link.exists():
+            if link.is_symlink():
+                continue
+            if link.exists():
+                conflicts.append(unit)  # Like systemd, report it and still link the other units.
+            else:
                 link.symlink_to(config / 'systemd/user' / unit)
+        if conflicts:
+            sys.exit('fixture systemctl link conflict: ' + ' '.join(conflicts))
     elif action in ('disable', 'stop'):
         stop(unit)
         if action == 'disable':
@@ -597,13 +604,15 @@ with tempfile.TemporaryDirectory(prefix='window-zones-installer-') as temporary:
         env['WZI_VERSION'] = 'systemd-new-prefix'
         desktop_contents = {file: file.read_bytes() for file in (desktop, app_desktop)}
 
+        wants = config / 'systemd/user/graphical-session.target.wants'
+
         def require_old_autostart():
             for file, contents in desktop_contents.items():
                 assert file.is_file() and file.read_bytes() == contents, f'cutover changed {file}'
             assert previous_launcher.poll() is None and all(identity(pid) for pid in previous_pids), \
                 'cutover stopped live XDG autostart before enabling the replacement'
-            assert not (config / 'systemd/user/graphical-session.target.wants/window-zones-kwin.service').exists(), \
-                'failed cutover left the KWin companion unit enabled beside its XDG launcher'
+            for unit in ('window-zones-kwin.service', 'window-zones.service'):
+                assert not (wants / unit).is_symlink(), f'failed cutover left {unit} enabled beside its XDG launcher'
 
         refused_prefix = base / 'no-kwin'
         result = install(refused_prefix, '--autostart', expect_exit=1)
@@ -624,7 +633,13 @@ with tempfile.TemporaryDirectory(prefix='window-zones-installer-') as temporary:
             assert f'fixture systemctl failure: {failure}' in result.stderr
             require_old_autostart()
         env.pop('WZI_SYSTEMD_FAIL')
-        print('PASS failing systemd unit write, daemon-reload, or enable preserves XDG entries and session')
+        # An occupied companion link fails enable after systemd has linked the App.
+        (wants / 'window-zones-kwin.service').mkdir(parents=True)
+        result = install(replacement, '--kwin-script', '--autostart', expect_exit=1)
+        assert 'fixture systemctl link conflict: window-zones-kwin.service' in result.stderr
+        require_old_autostart()
+        (wants / 'window-zones-kwin.service').rmdir()
+        print('PASS failing systemd unit write, daemon-reload, enable, or one unit link preserves XDG entries and session')
         install(replacement, '--kwin-script', '--autostart')
         previous_launcher.wait(timeout=8)
         wait_for(lambda: previous_pids <= {item.get('pid') for item in events() if item['kind'] == 'exit'},

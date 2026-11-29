@@ -743,8 +743,19 @@ EOF
     if [[ "$KDE_AUTOSTART" -eq 1 ]]; then
       autostart_units=(window-zones-kwin.service window-zones.service)
     fi
-    # One call: systemd checks every unit before linking any, so a refusal enables neither.
-    systemctl --user enable "${autostart_units[@]}"
+    added_links=()
+    for unit in "${autostart_units[@]}"; do
+      link="$UNIT_DIR/graphical-session.target.wants/$unit"
+      [[ -e "$link" || -L "$link" ]] || added_links+=("$link")
+    done
+    # systemd keeps linking the other units when one link fails; undo only links this call added.
+    if ! systemctl --user enable "${autostart_units[@]}"; then
+      for link in "${added_links[@]}"; do
+        if [[ -L "$link" ]]; then rm -f -- "$link"; fi
+      done
+      systemctl --user daemon-reload || warn 'Could not reload user systemd.'
+      exit 1
+    fi
     if [[ "$KDE_AUTOSTART" -eq 1 ]]; then
       retire_xdg_autostart "$KWIN_AUTOSTART_FILE" kwin
       stop_kde_session
