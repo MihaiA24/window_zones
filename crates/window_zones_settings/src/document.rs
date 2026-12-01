@@ -2,17 +2,20 @@
 //!
 //! An edit rewrites only the entries it touches, so comments and layout
 //! elsewhere survive. Each edit must pass the App's own config validation
-//! before it is kept: the document is always a config the App accepts.
+//! before it is kept, so the document always parses as a valid config. The
+//! running App can still refuse it later, when it cannot register a hotkey.
 
 use std::fmt;
 use std::fs;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
-use toml_edit::{ArrayOfTables, DocumentMut, InlineTable, Item, Table, TableLike, Value};
+use toml_edit::{
+    Array, ArrayOfTables, DocumentMut, InlineTable, Item, RawString, Table, TableLike, Value,
+};
 use window_zones::{
     Action, AppConfig, Binding, BindingValidationError, ConfigError, ZoneDefinition, parse_config,
-    replace_config_file,
+    read_config_file, replace_config_file,
 };
 
 pub(crate) struct ConfigDocument {
@@ -106,7 +109,7 @@ pub(crate) enum Edit {
 impl ConfigDocument {
     /// Reads `path`; a missing file is an empty config that saving creates.
     pub(crate) fn load(path: PathBuf) -> Result<Self, LoadError> {
-        let on_disk = read_optional(&path).map_err(LoadError::Read)?;
+        let on_disk = read_config_file(&path).map_err(LoadError::Read)?;
         let text = on_disk.as_deref().unwrap_or_default();
         let config = parse_config(text).map_err(LoadError::Invalid)?;
         let document = text.parse::<DocumentMut>().map_err(LoadError::Toml)?;
@@ -183,7 +186,7 @@ impl ConfigDocument {
 
     /// Writes the document unless the file changed since it was loaded or saved.
     pub(crate) fn save(&mut self) -> Result<(), SaveError> {
-        if read_optional(&self.path)? != self.on_disk {
+        if read_config_file(&self.path)? != self.on_disk {
             return Err(SaveError::ChangedOnDisk);
         }
         let text = self.document.to_string();
@@ -201,14 +204,6 @@ impl ConfigDocument {
     }
 }
 
-fn read_optional(path: &Path) -> io::Result<Option<String>> {
-    match fs::read_to_string(path) {
-        Ok(text) => Ok(Some(text)),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
-        Err(error) => Err(error),
-    }
-}
-
 /// The `[[bindings]]` tables; an inline `bindings = [...]` array becomes tables.
 fn bindings_mut(document: &mut DocumentMut) -> &mut ArrayOfTables {
     let item = document
@@ -217,6 +212,10 @@ fn bindings_mut(document: &mut DocumentMut) -> &mut ArrayOfTables {
     if !item.is_array_of_tables() {
         *item = match std::mem::take(item).into_array_of_tables() {
             Ok(tables) => Item::ArrayOfTables(tables),
+            // toml_edit converts only a non-empty array of inline tables.
+            Err(item) if item.as_array().is_some_and(Array::is_empty) => {
+                Item::ArrayOfTables(ArrayOfTables::new())
+            }
             Err(_) => unreachable!("a validated config holds bindings as an array of tables"),
         };
     }
@@ -241,17 +240,29 @@ fn put_binding(document: &mut DocumentMut, index: Option<usize>, binding: &Bindi
 
 fn remove_binding(document: &mut DocumentMut, index: usize) {
     let bindings = bindings_mut(document);
-    // Comments above the first binding usually describe the whole file.
+    // Comments above the first binding usually describe the whole file. Keep
+    // them above the next binding, followed by that binding's own comments.
     if index == 0
-        && let Some(prefix) = bindings
+        && let Some(header) = bindings
             .get(0)
-            .and_then(|table| table.decor().prefix())
-            .cloned()
+            .and_then(leading_text)
+            .map(str::trim_end)
+            .filter(|header| !header.is_empty())
+            .map(str::to_owned)
         && let Some(next) = bindings.get_mut(1)
     {
+        let prefix = format!(
+            "{header}\n\n{}",
+            leading_text(next).unwrap_or_default().trim_start()
+        );
         next.decor_mut().set_prefix(prefix);
     }
     bindings.remove(index);
+}
+
+/// The comments and blank lines above a table's header.
+fn leading_text(table: &Table) -> Option<&str> {
+    table.decor().prefix().and_then(RawString::as_str)
 }
 
 fn action_table(action: &Action) -> InlineTable {
@@ -531,6 +542,51 @@ mod tests {
         let config = document.config();
         assert_eq!(config.bindings[0].action, move_to("centered"));
         assert_eq!(config.zones.keys().collect::<Vec<_>>(), ["centered"]);
+    }
+
+    #[test]
+    fn adding_a_binding_to_an_empty_inline_bindings_array() {
+        let directory = temp_dir("empty-inline");
+        let path = directory.join("config.toml");
+        fs::write(&path, "bindings = []\n").unwrap();
+        let mut document = ConfigDocument::load(path.clone()).unwrap();
+        document
+            .apply(Edit::PutBinding {
+                index: None,
+                binding: Binding {
+                    hotkey: "Alt+C".to_string(),
+                    action: Action::Center {},
+                },
+            })
+            .unwrap();
+        document.save().unwrap();
+        let reloaded = ConfigDocument::load(path).unwrap();
+        fs::remove_dir_all(directory).unwrap();
+
+        assert_eq!(reloaded.config().bindings.len(), 1);
+        assert_eq!(reloaded.config().bindings[0].action, Action::Center {});
+    }
+
+    #[test]
+    fn deleting_the_first_binding_keeps_the_file_header_and_the_next_comment() {
+        let directory = temp_dir("delete-first");
+        let path = directory.join("config.toml");
+        fs::write(
+            &path,
+            "# file header\n\n[[bindings]]\nhotkey = \"Alt+A\"\naction = { type = \"center\" }\n\n\
+             # restores the window\n[[bindings]]\nhotkey = \"Alt+B\"\naction = { type = \"restore\" }\n",
+        )
+        .unwrap();
+        let mut document = ConfigDocument::load(path.clone()).unwrap();
+        document.apply(Edit::RemoveBinding(0)).unwrap();
+        document.save().unwrap();
+        let saved = fs::read_to_string(&path).unwrap();
+        fs::remove_dir_all(directory).unwrap();
+
+        assert_eq!(
+            saved,
+            "# file header\n\n# restores the window\n[[bindings]]\nhotkey = \"Alt+B\"\naction = { type = \"restore\" }\n"
+        );
     }
 
     #[test]

@@ -85,12 +85,16 @@ cargo run --release -p window_zones_settings -- --config PATH  # another file
   hotkeys that move to it. Renaming a custom zone also renames it in the bindings
   that use it; a zone that a binding uses cannot be deleted.
 - Each change must pass the checks the App applies when it loads the file, so the
-  window never writes a config the App rejects. Changes stay in the window until
+  window never saves a file the App cannot load. Changes stay in the window until
   **Save**, which replaces the file atomically. A running App picks up the saved
-  file on its own. Comments and the entries you did not change keep their text.
+  file on its own. If the system refuses one of its hotkeys, the App keeps its
+  previous bindings and reports the error. Comments and the entries you did not
+  change keep their text.
 - **Save** refuses to overwrite a file that changed on disk after the window read
-  it. **Reload** reads the file again and drops unsaved changes. A file the App
-  would reject shows its error instead; fix it in a text editor, then Reload.
+  it. It checks just before writing, so a program that saves in that same instant
+  can still lose its edit. **Reload** reads the file again and drops unsaved
+  changes. A file the App would reject shows its error instead; fix it in a text
+  editor, then Reload.
 - Closing the window with unsaved changes asks whether to keep editing, discard
   them or save them first.
 

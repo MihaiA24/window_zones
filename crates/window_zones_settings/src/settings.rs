@@ -55,7 +55,7 @@ impl SettingsWindow {
         let saved = document.save();
         let notification = match &saved {
             Ok(()) => Notification::success(
-                "Saved. A running Window Zones picks up the change on its own.",
+                "Saved. A running Window Zones reloads it, or reports why it kept the old bindings.",
             ),
             Err(error) => Notification::error(error.to_string()),
         };
@@ -293,7 +293,7 @@ impl SettingsWindow {
             .gap_2()
             .child(section(
                 "Zones",
-                "Built-in zones are always there; custom zones are percentages of the display.",
+                "Built-in zones are always there; custom zones are percentages of the display's usable area.",
                 Button::new("add-zone")
                     .primary()
                     .small()

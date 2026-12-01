@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, HashSet};
 use std::fmt::Write as _;
 use std::fs::{self, File, OpenOptions};
-use std::io::{self, Write as _};
+use std::io::{self, Read as _, Write as _};
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::actions::{Action, Binding};
+use crate::logging::open_checked;
 use crate::zones::{ZoneDefinition, built_in_zone_from_name};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -316,6 +317,37 @@ pub fn starter_config(chord: &str) -> String {
     config.truncate(config.trim_end().len());
     config.push('\n');
     config
+}
+
+/// Reads the config file at `path`; `None` when there is no file.
+///
+/// The type check runs before opening, so a named pipe fails instead of
+/// blocking the reader.
+///
+/// # Errors
+///
+/// Fails when `path` is not a regular file, such as a directory or named pipe,
+/// or cannot be read as UTF-8 text.
+pub fn read_config_file(path: &Path) -> io::Result<Option<String>> {
+    let input = (|| {
+        let mut file = open_checked(path, OpenOptions::new().read(true), |metadata| {
+            if !metadata.is_file() {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "config must be a regular file",
+                ));
+            }
+            Ok(())
+        })?;
+        let mut input = String::new();
+        file.read_to_string(&mut input)?;
+        Ok::<_, io::Error>(input)
+    })();
+    match input {
+        Ok(input) => Ok(Some(input)),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error),
+    }
 }
 
 /// Atomically replaces the config file at `path` with `contents`.

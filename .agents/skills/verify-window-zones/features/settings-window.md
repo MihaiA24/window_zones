@@ -4,11 +4,11 @@
 
 ## Sub-features
 
-- `settings-load`: `--config PATH` or the platform default path opens the file. The header shows the binding and custom-zone counts and the path. A missing file opens as an empty config.
-- `settings-bindings`: the Bindings tab lists each hotkey as keys and its action. Add/Edit opens a dialog with a hotkey field, an action list and, for "Move to a zone", a zone list of built-in and custom zones. The field shows the keys it understood, or why it cannot read them. Delete removes the row.
+- `settings-load`: `--config PATH` or the platform default path opens the file. The header shows the binding and custom-zone counts and the path. A missing file opens as an empty config; a directory or named pipe shows the read error instead of blocking. A window that cannot open exits with status 1.
+- `settings-bindings`: the Bindings tab lists each hotkey as keys and its action. Add/Edit opens a dialog with a hotkey field, an action list and, for "Move to a zone", a zone list of built-in and custom zones. The field shows the keys it understood, or why it cannot read them. Delete removes the row; deleting the first binding keeps the comments above it. Adding to an empty `bindings = []` works.
 - `settings-zones`: the Zones tab draws every built-in and custom zone on a miniature display with the hotkeys bound to it. Custom zones have Edit and delete. The zone dialog takes a name and percentages with a live preview. Renaming a zone renames it in the bindings that use it.
 - `settings-validate`: every dialog change passes the App's own config validation before the window keeps it. A rejected change keeps the dialog open with the reason (empty name, duplicate hotkey, unreadable key, zone outside the display). Deleting a zone a binding uses is refused with a notification.
-- `settings-save`: Apply keeps a change in the window; the header then shows "Unsaved changes", Save is enabled and Reload reads "Discard changes". Save replaces the file atomically, keeping comments and untouched entries. A running App reloads it without `reload`.
+- `settings-save`: Apply keeps a change in the window; the header then shows "Unsaved changes", Save is enabled and Reload reads "Discard changes". Save replaces the file atomically, keeping comments and untouched entries. A running App reloads it without `reload`; if the system refuses a hotkey, the App keeps its previous bindings and reports the error.
 - `settings-conflict`: Save refuses to overwrite a file that changed on disk after the window read it and keeps the outside edit. Discard changes reads the file again.
 - `settings-invalid`: a file the App would reject shows its error instead of the tabs; nothing can be edited or saved until the file is fixed and reloaded.
 - `settings-close`: closing the window with unsaved changes (window manager close or the title-bar close button) asks first: Keep editing, Discard and close, or Save and close. A clean window closes at once.

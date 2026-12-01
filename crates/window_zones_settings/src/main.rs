@@ -69,7 +69,8 @@ fn main() -> ExitCode {
             });
             if let Err(error) = opened {
                 eprintln!("window_zones_settings: cannot open the window: {error:#}");
-                cx.quit();
+                // Quitting through GPUI would end with status 0.
+                std::process::exit(1);
             }
         });
     ExitCode::SUCCESS
