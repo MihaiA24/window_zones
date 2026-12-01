@@ -10,8 +10,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install Linux build dependencies
-        # qt6-declarative-dev-tools provides /usr/lib/qt6/bin/qmllint on Ubuntu.
-        run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev pkg-config nodejs gjs qt6-declarative-dev-tools
+        # qt6-declarative-dev-tools provides /usr/lib/qt6/bin/qmllint on Ubuntu. The
+        # settings window (GPUI) links fontconfig, Wayland and X11, and its Windows
+        # cross-check runs MinGW windres.
+        run: >-
+          sudo apt-get update && sudo apt-get install -y libdbus-1-dev pkg-config nodejs gjs
+          qt6-declarative-dev-tools libfontconfig-dev libwayland-dev libxkbcommon-x11-dev
+          libx11-xcb-dev binutils-mingw-w64-x86-64
       - name: Install pinned Rust toolchain
         run: rustup toolchain install
       - name: Run maintained checks
@@ -33,5 +38,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install pinned Rust toolchain
         run: rustup toolchain install
+      - name: Install the Metal shader compiler
+        # GPUI compiles its Metal shaders at build time; Xcode 26 ships the compiler
+        # as a separate download.
+        if: matrix.os == 'macos'
+        run: xcrun -sdk macosx metal --version || xcodebuild -downloadComponent MetalToolchain
       - name: Run maintained checks
         run: bash scripts/test.sh

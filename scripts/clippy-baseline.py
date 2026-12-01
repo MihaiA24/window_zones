@@ -7,7 +7,8 @@
 
 OS is linux, windows or macos; `update` defaults to all three. Other platforms
 are linted with `cargo clippy --target` against the rustup targets that
-rust-toolchain.toml installs.
+rust-toolchain.toml installs. GPUI compiles its Metal shaders only on a macOS
+host, so a non-macOS host lints macOS without the settings window.
 
 A warning is keyed by file, lint and the trimmed source line it points at, so
 edits that only shift line numbers do not count as new. Editing a line that
@@ -35,9 +36,11 @@ HOST = {"linux": "linux", "win32": "windows", "cygwin": "windows", "msys": "wind
 
 def lint(os_name):
     """Return (Counter of warning keys, {key: [rendered]}) for one platform."""
-    command = ["cargo", "clippy", "--locked", "--all-targets", "--all-features", "--message-format=json"]
+    command = ["cargo", "clippy", "--locked", "--workspace", "--all-targets", "--all-features", "--message-format=json"]
     if os_name != HOST:
         command += ["--target", TARGETS[os_name]]
+        if os_name == "macos":
+            command += ["--exclude", "window_zones_settings"]
     # Warnings must reach the JSON stream; a caller's deny would turn them into a failed build.
     env = dict(os.environ, CARGO_BUILD_WARNINGS="warn")
     result = subprocess.run(command, cwd=ROOT, env=env, stdout=subprocess.PIPE, encoding="utf-8")

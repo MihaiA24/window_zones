@@ -7,6 +7,11 @@
   and KWin companion support:
   - Debian/Ubuntu: `sudo apt install pkg-config libdbus-1-dev`
   - Fedora: `sudo dnf install pkgconf-pkg-config dbus-devel`
+- To build the optional settings window on Linux, also the fontconfig, Wayland,
+  xkbcommon-x11 and X11-xcb development files; running it needs a Vulkan or
+  OpenGL driver:
+  - Debian/Ubuntu: `sudo apt install libfontconfig-dev libwayland-dev libxkbcommon-x11-dev libx11-xcb-dev`
+  - Fedora: `sudo dnf install fontconfig-devel wayland-devel libxkbcommon-x11-devel libxcb-devel`
 - (Optional) `$HOME/.local/bin` on `PATH` for default installation location.
 - For GNOME Wayland, GNOME Shell 50 or 51, `gnome-extensions`, and
   `glib-compile-schemas` (the GLib schema compiler) are required when using the

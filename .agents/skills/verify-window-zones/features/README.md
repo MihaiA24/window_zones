@@ -30,6 +30,7 @@ Maintained source for user-facing verification journeys. `docs/runbooks/testing.
 - [Configuration and atomic reload](configuration.md): discovery/explicit paths, valid replacement, invalid retention, empty/missing configs, restart and disk persistence.
 - [Global hotkeys and dispatch](hotkeys.md): physical accelerators, one-shot/interactive/compositor-bound dispatch, exclusive controller ownership, transactional registration and recovery.
 - [Runtime controls](runtime-controls.md): CLI/TUI/tray lifecycle, initialization, installer/autostart ownership, notifications, session logs and performance logging.
+- [Settings window](settings-window.md): GUI editing of bindings and custom zones, validation, atomic save picked up by a running App, outside-edit and invalid-file refusal, close guard.
 
 ## Not yet mapped
 

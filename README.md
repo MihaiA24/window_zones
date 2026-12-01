@@ -40,6 +40,7 @@ The platform-neutral core and runtime paths currently include:
 - native COSMIC Wayland placement through an opt-in [custom compositor bridge](docs/runbooks/running.md#cosmic-wayland-custom-compositor), with compositor-owned shortcuts forwarding to the running App;
 - exclusive global hotkeys on X11 (`XGrabKey`), Windows and macOS (grabbing hook), GNOME, and KDE companion paths;
 - CLI, stdlib ANSI TUI, optional Linux/Windows tray, single-instance `run`, and desktop notifications for background problems;
+- a settings window for bindings and custom zones (`window_zones_settings`; see [settings window](docs/runbooks/running.md#settings-window));
 - opt-in `--log-file PATH` timestamped session events, with nonfatal sink failures and restart-safe append; see [session logging](docs/runbooks/running.md#session-event-logging).
 - opt-in `--perf-log PATH` JSONL profiling for dispatch/transition timing and Linux process RSS/peak RSS; see [profiling commands and measurement scope](docs/runbooks/running.md#performance-logging).
 
@@ -49,6 +50,7 @@ The platform-neutral core and runtime paths currently include:
 - `src/kwin_integration.rs` preserves the public KWin interface; `src/kwin_integration/` separates client adapters, protocol, companion state, D-Bus dispatch and native shortcut handling.
 - `cosmic-comp/` contains the pinned compositor patch and bridge overlay; `scripts/build-cosmic.sh` builds it locally without installation or desktop restart.
 - `scripts/smoke.sh` remains the smoke entry point. `scripts/smoke/` holds shared helpers and platform journeys; `fixtures/` holds literal generated helper programs.
+- `crates/window_zones_settings/` is the settings window, built with GPUI and gpui-component. It is a separate workspace member, so `cargo build` and the installer skip its dependencies. It only edits the config file; the running App's hot reload applies the change.
 
 The executable still owns one runtime, one library `App` and one instruction queue. Module boundaries do not add service layers.
 

@@ -79,24 +79,33 @@ fn at_least_one_pixel(span: u32, dimension: u32) -> u32 {
     span.max(dimension.min(1))
 }
 
-pub fn built_in_zone_from_name(name: &str) -> Option<BuiltInZone> {
-    match name {
-        "left-half" => Some(BuiltInZone::LeftHalf),
-        "right-half" => Some(BuiltInZone::RightHalf),
-        "top-half" => Some(BuiltInZone::TopHalf),
-        "bottom-half" => Some(BuiltInZone::BottomHalf),
-        "top-left" => Some(BuiltInZone::TopLeft),
-        "top-right" => Some(BuiltInZone::TopRight),
-        "bottom-left" => Some(BuiltInZone::BottomLeft),
-        "bottom-right" => Some(BuiltInZone::BottomRight),
-        "left-third" => Some(BuiltInZone::LeftThird),
-        "center-third" => Some(BuiltInZone::CenterThird),
-        "right-third" => Some(BuiltInZone::RightThird),
-        "left-two-thirds" => Some(BuiltInZone::LeftTwoThirds),
-        "right-two-thirds" => Some(BuiltInZone::RightTwoThirds),
-        "maximize" => Some(BuiltInZone::Maximize),
-        _ => None,
+impl BuiltInZone {
+    /// The name config files use for this zone.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            BuiltInZone::LeftHalf => "left-half",
+            BuiltInZone::RightHalf => "right-half",
+            BuiltInZone::TopHalf => "top-half",
+            BuiltInZone::BottomHalf => "bottom-half",
+            BuiltInZone::TopLeft => "top-left",
+            BuiltInZone::TopRight => "top-right",
+            BuiltInZone::BottomLeft => "bottom-left",
+            BuiltInZone::BottomRight => "bottom-right",
+            BuiltInZone::LeftThird => "left-third",
+            BuiltInZone::CenterThird => "center-third",
+            BuiltInZone::RightThird => "right-third",
+            BuiltInZone::LeftTwoThirds => "left-two-thirds",
+            BuiltInZone::RightTwoThirds => "right-two-thirds",
+            BuiltInZone::Maximize => "maximize",
+        }
     }
+}
+
+pub fn built_in_zone_from_name(name: &str) -> Option<BuiltInZone> {
+    ALL_BUILT_IN_ZONES
+        .into_iter()
+        .find(|zone| zone.name() == name)
 }
 
 /// Calculates a zone rectangle inside a display usable area.
