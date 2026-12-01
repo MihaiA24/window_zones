@@ -40,5 +40,5 @@ Preconditions:
 - Typed text reaches the window only while the pointer is over it; click the field first.
 - The App debounces file changes; wait for its log line instead of sleeping once.
 - The hotkey is typed as text, not recorded from a key press.
-- macOS builds only on a macOS host (Metal shaders), so the Linux cross-check skips this crate and the macOS CI job builds it. The Windows cross-check needs MinGW `windres`.
+- macOS builds only on a macOS host (Metal shaders), so the Linux cross-check skips this crate and the macOS CI job builds it. The Windows cross-check needs MinGW `windres` and MinGW `gcc`, which `windres` runs as its preprocessor. Cargo caches the resource build: after adding or changing those tools, run `cargo clean -p gpui-pre --target x86_64-pc-windows-gnu` so the next check actually runs them.
 - Seated desktops, Wayland, Windows and macOS windows are separate environments; an Xvfb pass does not cover them.

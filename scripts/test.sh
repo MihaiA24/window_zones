@@ -59,8 +59,9 @@ CARGO_BUILD_WARNINGS=deny cargo check --locked --workspace --all-targets --all-f
 if [[ "$(uname -s)" == Linux ]]; then
   # Windows and macOS code is cfg-gated out of the Linux build, so compile and lint it
   # here before CI does. rust-toolchain.toml installs both targets. GPUI builds its
-  # Windows resources with MinGW windres, and compiles its Metal shaders only on a macOS
-  # host, so the macOS CI job checks the settings window's macOS build.
+  # Windows resources with MinGW windres, which preprocesses them with MinGW gcc, and
+  # compiles its Metal shaders only on a macOS host, so the macOS CI job checks the
+  # settings window's macOS build.
   CARGO_BUILD_WARNINGS=deny cargo check --locked --workspace --all-targets --all-features \
     --target x86_64-pc-windows-gnu
   CARGO_BUILD_WARNINGS=deny cargo check --locked --workspace --exclude window_zones_settings \
