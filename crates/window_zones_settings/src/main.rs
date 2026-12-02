@@ -38,6 +38,12 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
+    if !has_display() {
+        eprintln!(
+            "window_zones_settings: cannot open the window: no display; set WAYLAND_DISPLAY or DISPLAY"
+        );
+        return ExitCode::FAILURE;
+    }
 
     gpui_platform::application()
         .with_assets(gpui_kit_assets::Assets)
@@ -74,6 +80,15 @@ fn main() -> ExitCode {
             }
         });
     ExitCode::SUCCESS
+}
+
+/// Whether a window can be shown. Without a display server GPUI runs headless
+/// on Linux: the window opens but is never shown, and the process keeps running.
+fn has_display() -> bool {
+    !cfg!(any(target_os = "linux", target_os = "freebsd"))
+        || ["WAYLAND_DISPLAY", "DISPLAY"]
+            .iter()
+            .any(|name| std::env::var_os(name).is_some_and(|value| !value.is_empty()))
 }
 
 /// The config path from the arguments, or `None` when help was asked for.

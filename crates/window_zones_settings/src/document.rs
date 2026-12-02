@@ -11,7 +11,7 @@ use std::io;
 use std::path::PathBuf;
 
 use toml_edit::{
-    Array, ArrayOfTables, DocumentMut, InlineTable, Item, RawString, Table, TableLike, Value,
+    Array, ArrayOfTables, Decor, DocumentMut, InlineTable, Item, RawString, Table, TableLike, Value,
 };
 use window_zones::{
     Action, AppConfig, Binding, BindingValidationError, ConfigError, ZoneDefinition, parse_config,
@@ -150,6 +150,14 @@ impl ConfigDocument {
                     ));
                 }
                 put_zone(&mut document, previous.as_deref(), &name, zone);
+                // Bindings change only when one uses the zone, so an inline
+                // `bindings` array otherwise stays as written.
+                if let Some(previous) = previous
+                    && previous != name
+                    && self.bindings_using_zone(&previous) > 0
+                {
+                    rename_zone_references(&mut document, &previous, &name);
+                }
             }
             Edit::RemoveZone(name) => {
                 let bindings = self.bindings_using_zone(&name);
@@ -166,6 +174,7 @@ impl ConfigDocument {
                 }
             }
         }
+        move_bindings_key_comments(&mut document);
         self.config = parse_config(&document.to_string()).map_err(|error| match error {
             ConfigError::Validation(error) => EditError::Invalid(error),
             // Edits only write values the document model can represent.
@@ -218,11 +227,48 @@ fn bindings_mut(document: &mut DocumentMut) -> &mut ArrayOfTables {
             }
             Err(_) => unreachable!("a validated config holds bindings as an array of tables"),
         };
+        // `toml_edit` prints the key's decor inside every header unless its prefix
+        // holds comments, so indentation and the space before `=` would read
+        // `[[ bindings ]]`.
+        if let Some(mut key) = document.key_mut("bindings") {
+            let decor = key.leaf_decor_mut();
+            if let Some(prefix) = decor.prefix().and_then(RawString::as_str) {
+                let comments = prefix.trim_end_matches([' ', '\t']).to_owned();
+                decor.set_prefix(comments);
+            }
+            decor.set_suffix("");
+        }
     }
-    match item.as_array_of_tables_mut() {
+    match document
+        .get_mut("bindings")
+        .and_then(Item::as_array_of_tables_mut)
+    {
         Some(tables) => tables,
         None => unreachable!("bindings were just made an array of tables"),
     }
+}
+
+/// Comments above an inline `bindings = [...]` stay on its key, and `toml_edit`
+/// prints a key's comments above every `[[bindings]]` table. Moves them above
+/// the first table once there is one.
+fn move_bindings_key_comments(document: &mut DocumentMut) {
+    if let Some((mut key, Item::ArrayOfTables(tables))) = document.get_key_value_mut("bindings")
+        && let Some(first) = tables.get_mut(0)
+        && let Some(comments) = key_comments(key.leaf_decor())
+    {
+        let prefix = format!("{comments}{}", leading_text(first).unwrap_or_default());
+        first.decor_mut().set_prefix(prefix);
+        key.leaf_decor_mut().set_prefix("");
+    }
+}
+
+/// The comments above a key. A `[[bindings]]` header is one line, so a line
+/// break in its key's prefix means comments.
+fn key_comments(decor: &Decor) -> Option<&str> {
+    decor
+        .prefix()
+        .and_then(RawString::as_str)
+        .filter(|prefix| prefix.contains('\n'))
 }
 
 fn put_binding(document: &mut DocumentMut, index: Option<usize>, binding: &Binding) {
@@ -257,7 +303,23 @@ fn remove_binding(document: &mut DocumentMut, index: usize) {
         );
         next.decor_mut().set_prefix(prefix);
     }
-    bindings.remove(index);
+    let removed = bindings.remove(index);
+    // No table is left to carry the comments: keep them above `bindings = []`.
+    if bindings.is_empty()
+        && let Some((mut key, item)) = document.get_key_value_mut("bindings")
+    {
+        let comments = format!(
+            "{}{}",
+            key_comments(key.leaf_decor()).unwrap_or_default(),
+            leading_text(&removed).unwrap_or_default()
+        );
+        if !comments.trim().is_empty() {
+            let decor = key.leaf_decor_mut();
+            decor.clear();
+            decor.set_prefix(comments);
+            *item = Item::Value(Value::Array(Array::new()));
+        }
+    }
 }
 
 /// The comments and blank lines above a table's header.
@@ -318,9 +380,6 @@ fn put_zone(document: &mut DocumentMut, previous: Option<&str>, name: &str, zone
         Some(key) => {
             zones.remove(&key);
             zones.insert(name, item);
-            if let Some(previous) = previous {
-                rename_zone_references(document, previous, name);
-            }
         }
         None => {
             zones.insert(name, item);
@@ -329,9 +388,6 @@ fn put_zone(document: &mut DocumentMut, previous: Option<&str>, name: &str, zone
 }
 
 fn rename_zone_references(document: &mut DocumentMut, previous: &str, name: &str) {
-    if !document.contains_key("bindings") {
-        return;
-    }
     for table in bindings_mut(document).iter_mut() {
         let Some(action) = table.get_mut("action").and_then(Item::as_table_like_mut) else {
             continue;
@@ -546,25 +602,98 @@ mod tests {
 
     #[test]
     fn adding_a_binding_to_an_empty_inline_bindings_array() {
-        let directory = temp_dir("empty-inline");
+        for text in ["bindings = []\n", "  bindings = []\n"] {
+            let directory = temp_dir("empty-inline");
+            let path = directory.join("config.toml");
+            fs::write(&path, text).unwrap();
+            let mut document = ConfigDocument::load(path.clone()).unwrap();
+            document
+                .apply(Edit::PutBinding {
+                    index: None,
+                    binding: Binding {
+                        hotkey: "Alt+C".to_string(),
+                        action: Action::Center {},
+                    },
+                })
+                .unwrap();
+            document.save().unwrap();
+            let saved = fs::read_to_string(&path).unwrap();
+            let reloaded = ConfigDocument::load(path).unwrap();
+            fs::remove_dir_all(directory).unwrap();
+
+            assert_eq!(
+                saved, "[[bindings]]\nhotkey = \"Alt+C\"\naction = { type = \"center\" }\n",
+                "from {text:?}"
+            );
+            assert_eq!(reloaded.config().bindings[0].action, Action::Center {});
+        }
+    }
+
+    #[test]
+    fn an_inline_bindings_array_keeps_its_comment_once_above_the_tables() {
+        let alt_a = "[[bindings]]\nhotkey = \"Alt+A\"\naction = { type = \"center\" }\n\n";
+        for (text, first) in [
+            ("# my bindings\nbindings = []\n", ""),
+            (
+                "# my bindings\nbindings = [{ hotkey = \"Alt+A\", action = { type = \"center\" } }]\n",
+                alt_a,
+            ),
+        ] {
+            let directory = temp_dir("inline-comment");
+            let path = directory.join("config.toml");
+            fs::write(&path, text).unwrap();
+            let mut document = ConfigDocument::load(path.clone()).unwrap();
+            for hotkey in ["Alt+B", "Alt+C"] {
+                document
+                    .apply(Edit::PutBinding {
+                        index: None,
+                        binding: Binding {
+                            hotkey: hotkey.to_string(),
+                            action: Action::Restore {},
+                        },
+                    })
+                    .unwrap();
+            }
+            document.save().unwrap();
+            let saved = fs::read_to_string(&path).unwrap();
+            fs::remove_dir_all(directory).unwrap();
+
+            assert_eq!(
+                saved,
+                format!(
+                    "# my bindings\n{first}[[bindings]]\nhotkey = \"Alt+B\"\naction = {{ type = \"restore\" }}\n\n\
+                     [[bindings]]\nhotkey = \"Alt+C\"\naction = {{ type = \"restore\" }}\n"
+                ),
+                "from {text:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn renaming_a_zone_no_binding_uses_leaves_the_bindings_as_written() {
+        let directory = temp_dir("rename-unused");
         let path = directory.join("config.toml");
-        fs::write(&path, "bindings = []\n").unwrap();
+        fs::write(
+            &path,
+            "# none yet\nbindings = []\n\n[zones]\nwide = { x = 0, y = 0, width = 50, height = 100 }\n",
+        )
+        .unwrap();
         let mut document = ConfigDocument::load(path.clone()).unwrap();
         document
-            .apply(Edit::PutBinding {
-                index: None,
-                binding: Binding {
-                    hotkey: "Alt+C".to_string(),
-                    action: Action::Center {},
-                },
+            .apply(Edit::PutZone {
+                previous: Some("wide".to_string()),
+                name: "wider".to_string(),
+                zone: zone(0, 0, 60, 100),
             })
             .unwrap();
         document.save().unwrap();
-        let reloaded = ConfigDocument::load(path).unwrap();
+        let saved = fs::read_to_string(&path).unwrap();
         fs::remove_dir_all(directory).unwrap();
 
-        assert_eq!(reloaded.config().bindings.len(), 1);
-        assert_eq!(reloaded.config().bindings[0].action, Action::Center {});
+        assert_eq!(
+            saved,
+            "# none yet\nbindings = []\n\n[zones]\nwider = { x = 0, y = 0, width = 60, height = 100 }\n"
+        );
     }
 
     #[test]
@@ -587,6 +716,31 @@ mod tests {
             saved,
             "# file header\n\n# restores the window\n[[bindings]]\nhotkey = \"Alt+B\"\naction = { type = \"restore\" }\n"
         );
+    }
+
+    #[test]
+    fn deleting_the_last_binding_keeps_the_comments_above_it() {
+        for (text, expected) in [
+            (
+                "# my bindings\nbindings = [{ hotkey = \"Alt+A\", action = { type = \"center\" } }]\n",
+                "# my bindings\nbindings = []\n",
+            ),
+            (
+                "# file header\n\n[[bindings]]\nhotkey = \"Alt+A\"\naction = { type = \"center\" }\n",
+                "# file header\n\nbindings = []\n",
+            ),
+        ] {
+            let directory = temp_dir("delete-last");
+            let path = directory.join("config.toml");
+            fs::write(&path, text).unwrap();
+            let mut document = ConfigDocument::load(path.clone()).unwrap();
+            document.apply(Edit::RemoveBinding(0)).unwrap();
+            document.save().unwrap();
+            let saved = fs::read_to_string(&path).unwrap();
+            fs::remove_dir_all(directory).unwrap();
+
+            assert_eq!(saved, expected, "from {text:?}");
+        }
     }
 
     #[test]
