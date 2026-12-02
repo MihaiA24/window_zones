@@ -64,6 +64,10 @@ GNOME capture also requires `pw-dump` and `pw-link`. Each capture links only the
 
 The seated gate normalizes Xwayland pixels using independent Mutter monitor modes/layout and X server desktop dimensions, never a ratio inferred from the window/expected target. It refuses nonintegral frame discrepancies and unsupported nonuniform mappings. Its screenshots come from an owned Mutter ScreenCast stream on the fixture's monitor; a black Xwayland-root image is not capture proof. Each placement accelerator needs a matching fresh `--perf-log` dispatch receipt, alongside observed geometry; see [receiver proof and Shell input preconditions](features/hotkeys.md#driving-it-with-verify). Post-input focus and Overview state remain in the log.
 
+## Debug
+
+Run `"$V" logs --path-only` to locate the evidence directory, or `"$V" logs` to read the recorded actions. Read the named stdout/stderr and exit events for CLI commands, the raw `.ansi` and readable `.txt` transcripts for PTYs, and the assertion logs and captures for native runs. These commands read evidence without driving the app. There is no idle CLI or TUI process to attach to after the drive.
+
 ## Checks
 
 ```sh
@@ -76,6 +80,8 @@ The seated gate normalizes Xwayland pixels using independent Mutter monitor mode
 Checks print JSON with `status`, structured `difference` paths and `evidence_path`; exit 0 means pass, nonzero means mismatch or an unmet precondition. Full reports live in the launched run's `checks/<scenario-id>/report.json`, alongside raw outputs; pre-launch/ownership errors go under `target/verification/<checkout-key>/check-errors/`. `--dry-run` prints a JSON plan without side effects. `--expected-file` accepts a reviewed fixed oracle and records its SHA-256; never generate/bless an oracle from the output under test.
 
 Prefer these maintained checks over agent-written loops or drive scripts. Run `behaviors` for CLI/config/geometry changes, `sessions` for interactive/config/lifecycle changes, and `e2e` for native X11 movement/hotkeys; a whole-map pass needs all three plus the other applicable native gates. Run serially. Do not duplicate `e2e` with `drive smoke x11`. Use individual `drive` commands only for a changed path the fixed checks do not cover or to diagnose a failed case. Never retry until green, bless actual output, or replace a failed native assertion with a dry-run pass.
+
+For a clean-start sweep, run each of the four commands above after its own `launch` and `doctor`. Keep each JSON report and exit code before `cleanup`, then confirm the report survived and `doctor` shows no running profile. Continue with the next fresh profile after a failure. Report the expected and observed result from `difference`; leave the approved expectations unchanged.
 
 Fixtures are literal TOML/hotkeys/geometry, seed 0, UTC and epoch `1704067200`. A C compiler builds `fixed_clock.c` into scratch; wall time is frozen only in `window_zones` and the separately compiled `clock-probe`. Shells, desktop services and other tools retain real wall time, verified by the safety regression. Monotonic clocks stay real for debounce, readiness deadlines and measurement; freezing harness clocks would stall native waits. Verifier fixture mtimes are fixed; the native gate retains kernel mtime transitions for its watcher. Artifact timestamps/PIDs/display IDs are evidence metadata, not golden results.
 
@@ -109,6 +115,16 @@ Failures retain proof and remove the owned profile; fix the reported cause, then
 Cleanup validates UID, checkout/PID start identity and private-runtime markers, including native runtime directories nested beneath owned scratch; symlinked runtimes and sibling-prefix paths are not adopted. It terminates only owned processes (including orphaned native helpers), waits for them to stop after TERM/KILL, unmounts private portal/GVFS mounts, then removes scratch while preserving evidence/build metadata. Ownership survives a helper that will not stop or a partial removal failure so cleanup can be retried. Never kill by process name or remove another display's lock/socket. Confirm evidence remains and doctor shows no launched profile/active instance/display; exit 1 after cleanup is expected (`launched: false`), while freshness remains separately visible. The smoke runner also tears down its compositor/window-manager/editor children.
 
 KWin records a trusted PID/start identity before exec, then validates that handoff explicitly. Cleanup also reads registries from owned private native roots, so an unreadable environment or lost parent does not orphan the compositor. Registry privacy, non-symlink paths, UID and stable start identity remain required; failed teardown retains ownership for recovery.
+
+## Smoke test
+
+From the checkout root, with no active verifier profile:
+
+```sh
+python3 .agents/skills/verify-window-zones/test_live_verify.py
+```
+
+The smoke test launches the current build, runs `doctor` and dispatches the seeded left-half binding through the CLI. It cleans up even when a drive fails. Require `PASS verifier live smoke` and the printed evidence path. This is separate from the safety regression in `scripts/test.sh`, which exercises failures and cleanup without launching the app.
 
 ## Helpers
 

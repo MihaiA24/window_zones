@@ -4,7 +4,7 @@ Users edit TOML bindings/zones, reload without losing the last valid configurati
 
 ## Sub-features
 
-- `config-path`: explicit `--config` and platform config discovery select the startup file. The config must be a regular file.
+- `config-path`: explicit `--config` and platform config discovery select the startup file. The selected path must resolve to a regular file.
 - `config-replace`: a valid rewrite replaces bindings only after capture accepts it; watcher polling and `reload` expose acceptance.
 - `config-retain`: malformed TOML/validation/read failures expose errors while retaining the last valid runtime config.
 - `config-pending`: unavailable capture retains the active config and reports a pending replacement. The TUI keeps that notice visible until the reload resolves, even after subsequent hotkey events. An explicit reload reports its outcome even during an unchanged outage.
@@ -14,7 +14,7 @@ Users edit TOML bindings/zones, reload without losing the last valid configurati
 
 ## How to get to it (user POV)
 
-- Edit the discovered config (`$XDG_CONFIG_HOME/window_zones/config.toml` on Linux) or the file passed with `--config`.
+- Edit the file passed with `--config`, or the discovered config. On Linux, discovery appends `window_zones/config.toml` to `XDG_CONFIG_HOME` only if it is absolute. Otherwise it uses `$HOME/.config/window_zones/config.toml`.
 - Wait for runtime watcher reload, type `reload` in `run`/`tui`, or choose tray `Reload`.
 - Type `restart`, choose tray `Restart`, or relaunch the app to rebuild runtime state from disk.
 - For GNOME placement duration, use `gsettings --schemadir "$HOME/.local/share/gnome-shell/extensions/window-zones@mihai-a24/schemas" set org.gnome.shell.extensions.window-zones animation-duration-ms 150`; `reset` instead of `set … 150` restores the schema default. See the [GNOME setting instructions](../../../../docs/runbooks/gnome-wayland.md#placement-animation-duration-gnome-only) for 0/custom values and installation.
@@ -25,17 +25,17 @@ Preconditions:
 
 - Baseline profile/current build and valid seed. Only the private config may be edited.
 
-- **Maintained matrix first.** Start with [`check sessions`](../SKILL.md#checks) for the full mode × reload/watcher/cancel × backend-flag/config-entry matrix and fresh-process persistence checks. Use individual recipes below only for uncovered paths or diagnosis.
-- **Explicit-path TUI.** `"$V" drive session --mode tui --journey reload` loads five bindings, dispatches Left, edits to one right-half binding, waits for the displayed replacement, writes invalid TOML, waits for an Error while retaining right-half, dispatches the retained binding, then observes empty, missing, recovery and restart.
+- **Maintained matrix first.** Start with [`check sessions`](../SKILL.md#checks) for reload, watcher and cancel across both modes, backend flag forms and config entry points. Its final fresh-process dispatch reads the restored five-binding seed. Use the separate persistence recipe below to prove a fresh process reads changed bindings.
+- **Explicit-path TUI.** `"$V" drive session --mode tui --journey reload` loads five bindings, dispatches Left, and edits the file to one right-half binding. Require the count to change to one, a successful dispatch after invalid TOML, then distinct empty/missing states, recovery and restart. The PTY does not assert the retained frame geometry.
 - **CLI loop.** `"$V" drive session --mode run --journey reload` drives the same sequence with `config state`/`binding count` observations and successful retained dispatch.
 - **Watcher entry.** `"$V" drive session --mode run --journey watcher` and `"$V" drive session --mode tui --journey watcher` edit each file state and poll the resulting status without an explicit reload during those transitions.
 - **Read-error recovery.** `"$V" drive session --mode run --journey read-error` replaces the private config file with an empty directory, observes Error and retained successful dispatch, restores identical bytes and requires automatic Loaded recovery. It repeats the directory error, removes it without recreating the file, then requires Missing/count 0 and unbound dispatch without `reload`, before restoring valid config and dispatch. Repeat in TUI and with both backend flags and config-entry variants. The journey owns all edits in one PTY command; a concurrent `drive config` is refused by the checkout lock.
 - **Cold-start empty/error.** `"$V" drive config missing`, then `"$V" drive cli --discovery --expect 'config state: Missing' --expect 'binding count: 0' -- status`. Repeat with `empty` expecting Loaded/count 0; `invalid` expecting Error/count 0. Restore `drive config valid`.
 - **Persistence.** `"$V" drive config changed`, then `"$V" drive cli --expect 'last move: x=960 y=0 w=960 h=1080' -- dispatch Alt+Ctrl+Left` in a new process. Repeat status expecting count 1. This confirms disk contents, not only a live runtime cache. Restore valid afterward.
 - **Cancel.** `"$V" drive session --mode tui --command status --expect 'Config:' --quit eof` exits without an edit; compare the recorded config hashes. There is no config-edit dialog to cancel, so cancellation leaves the file unchanged.
-- **Native variants.** `"$V" drive smoke x11`, `drive smoke gnome` and `drive smoke kde-live` exercise their existing native retention/recovery paths. Keep the parse error, retained count/binding, successful recovery and new status, not just `failures: 0`.
-- **Deferred replacement.** In an isolated native session with unavailable capture, replace valid TOML and request `reload`. Require `Config reload pending`, unchanged active bindings and no dispatch through the unaccepted binding. Restore capture and require the replacement to become active.
-- **Stable symlink path.** On Sway/Hyprland, start through an owned config symlink, retarget it to another valid file and reload. New clients using the same pathname must still reach the runtime, including after in-process `restart`; config and dispatch identity must not freeze different targets.
+- **Native variants.** `"$V" check e2e` asserts X11's retained count and recovery. `"$V" drive smoke gnome` and `"$V" drive smoke kde-live` also require a successful native move with the retained binding while the file is invalid.
+- **Deferred replacement (manual native variant).** With capture unavailable in an isolated native session, write a different set of hotkeys and request `reload`. Require `Config reload pending`, unchanged active bindings and no dispatch through the unaccepted binding in that runtime. Restore capture and require the replacement to become active. A fresh process reading disk cannot prove which set the running session accepted.
+- **Stable symlink path (manual native variant).** On Sway, Hyprland or COSMIC, start through an owned config symlink, retarget it to another valid file and reload. New clients using the same pathname must still reach the runtime, including after in-process `restart`. The COSMIC gate's unchanged-file rediscovery does not prove retargeting.
 - **Native GNOME setting/live reload.** `drive smoke gnome` owns an isolated keyfile and real compiled extension schemas; it never changes seated settings. Its existing performance TUI resets to 150, sets 0 and the 1000 ms maximum, rejects 1001 while retaining 1000, then resets live to 150. Require the native `gsettings` exit/readback evidence, a real keyboard move after each accepted/rejected setting, independent Mutter/client geometry, completed timing appropriate to that duration and the same App PID throughout. Keep `animation-duration.jsonl`, raw `transitions.jsonl` and category-labelled logs. The private 250 ms baseline is restored before later existing cases; approved global-animation/reduced-motion assertions remain unchanged.
 
 ## Gotchas
