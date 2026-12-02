@@ -7,27 +7,11 @@ kde_live_dispatch() {
 }
 
 kde_live_move() {
-    # window x,y,w,h: queue the Companion's MoveWindow directly and wait for the script's result;
-    # print `ok` or the completed error.
-    local reply='' signature='' request='' timeout_ms='' result='' deadline
-    reply=$(kde_live_companion_call MoveWindow siiuu "$1" ${2//,/ } 2>&1 || true)
-    read -r signature request timeout_ms <<<"$reply"
-    if [[ "$signature" != ut || ! "$request" =~ ^[1-9][0-9]*$ || ! "$timeout_ms" =~ ^[1-9][0-9]*$ ]]; then
-        printf '%s' "$reply"
-        return 0
-    fi
-    # SECONDS is rounded down; retain the full advertised budget at either clock boundary.
-    deadline=$((SECONDS + (timeout_ms + 999) / 1000 + 1))
-    while (( SECONDS < deadline )); do
-        result=$(kde_live_companion_call GetRequestResult s "$request" 2>&1 || true)
-        [[ "$result" == 'bss true'* ]] && break
-        sleep 0.1
-    done
-    if [[ "$result" == 'bss true "" ""' ]]; then
-        printf 'ok'
-    else
-        printf '%s' "$result"
-    fi
+    local x y width height
+    IFS=, read -r x y width height <<<"$2"
+    # The companion ties completion to the connection that queued the move.
+    DBUS_SESSION_BUS_ADDRESS="$KDE_BUS" gjs -m "$KDE_ROOT/move.js" \
+        "$1" "$x" "$y" "$width" "$height" 2>&1 || true
 }
 
 kde_live_window_state() {
@@ -60,6 +44,8 @@ kde_live_adr9_window_checks() {
     # quick-tiled, maximized and fullscreen windows.
     local a="$WINDOW_ID" b='' b_pid='' a_id='' b_id='' out='' before='' b_before='' state=''
     local present='' rest=''
+    cat "$SCRIPT_DIR/smoke/fixtures/kwin_request_client.js" \
+        "$SCRIPT_DIR/smoke/fixtures/kwin_move.js" >"$KDE_ROOT/move.js"
     XON_DISPLAY="$KDE_XDISPLAY"
     XON_XAUTHORITY="$KDE_XAUTHORITY"
     kde_live_refresh_targets

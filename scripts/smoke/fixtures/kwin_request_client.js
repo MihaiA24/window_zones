@@ -18,15 +18,14 @@ const proxy = Gio.DBusProxy.new_sync(
     'org.window_zones.KWin4',
     null);
 
-function request(keys) {
-    const reply = proxy.call_sync(
-        'RegisterHotkeys',
-        new GLib.Variant('(s)', [JSON.stringify(keys)]),
-        Gio.DBusCallFlags.NONE,
-        5000,
-        null);
+function enqueue(method, payload) {
+    const reply = proxy.call_sync(method, payload, Gio.DBusCallFlags.NONE, 5000, null);
     const [id, timeoutMs] = reply.deep_unpack();
     return {id, deadline: GLib.get_monotonic_time() + timeoutMs * 1000};
+}
+
+function request(keys) {
+    return enqueue('RegisterHotkeys', new GLib.Variant('(s)', [JSON.stringify(keys)]));
 }
 
 function requestResult(request) {
