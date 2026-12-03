@@ -69,6 +69,36 @@ Zones stay inside the display's usable area and are at least one pixel wide and 
 
 Moves target the window identity captured at discovery, not a newly focused window; a closed target fails as `WindowGone`. Maximized and tiled windows are restored before they are placed; fullscreen and non-resizable windows are refused. `restore` history remembers windows within one `run`/`tui` session; a window you move by hand starts over.
 
+## Settings window
+
+`window_zones_settings` is a window for the bindings and custom zones in the
+config file. It is a separate program; the installer does not build it.
+
+```bash
+cargo run --release -p window_zones_settings                   # the default config path
+cargo run --release -p window_zones_settings -- --config PATH  # another file
+```
+
+- **Bindings** lists each hotkey and its action. The hotkey field shows the keys
+  it understood, or why it cannot read them.
+- **Zones** draws every built-in and custom zone on a miniature display, with the
+  hotkeys that move to it. Renaming a custom zone also renames it in the bindings
+  that use it; a zone that a binding uses cannot be deleted.
+- Each change must pass the checks the App applies when it loads the file, so the
+  window never saves a file the App cannot load. Changes stay in the window until
+  **Save**, which replaces the file atomically. A running App picks up the saved
+  file on its own. If the system refuses one of its hotkeys, the App keeps its
+  previous bindings and reports the error. Comments and the entries you did not
+  change keep their text.
+- **Save** refuses to overwrite a file that changed on disk after the window read
+  it, or to follow a config symlink that was redirected in the meantime. It checks
+  just before writing, so a program that saves in that same instant can still
+  lose its edit. **Reload** reads the file again and drops unsaved changes.
+  A file the App would reject shows its error instead; fix it in a text editor,
+  then Reload.
+- Closing the window with unsaved changes asks whether to keep editing, discard
+  them or save them first. **Keep editing** leaves any open form intact.
+
 ## Directional half placement
 
 Left/right-half actions snap within the current display first. Repeating Left

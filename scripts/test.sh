@@ -53,17 +53,21 @@ if ((cargo_minor < 97)); then
   exit 1
 fi
 cargo fmt --all -- --check
-# Compiler strict mode: rustc lints from Cargo.toml [lints.rust]; any warning fails.
-CARGO_BUILD_WARNINGS=deny cargo check --locked --all-targets --all-features
+# Compiler strict mode: rustc lints from Cargo.toml [workspace.lints.rust]; any warning fails.
+CARGO_BUILD_WARNINGS=deny cargo check --locked --workspace --all-targets --all-features
 # Clippy default + pedantic lints fail on warnings clippy-baseline.json does not record.
 if [[ "$(uname -s)" == Linux ]]; then
   # Windows and macOS code is cfg-gated out of the Linux build, so compile and lint it
-  # here before CI does. rust-toolchain.toml installs both targets.
-  for target in x86_64-pc-windows-gnu x86_64-apple-darwin; do
-    CARGO_BUILD_WARNINGS=deny cargo check --locked --all-targets --all-features --target "$target"
-  done
+  # here before CI does. rust-toolchain.toml installs both targets. GPUI builds its
+  # Windows resources with MinGW windres, which preprocesses them with MinGW gcc, and
+  # compiles its Metal shaders only on a macOS host, so the macOS CI job checks the
+  # settings window's macOS build.
+  CARGO_BUILD_WARNINGS=deny cargo check --locked --workspace --all-targets --all-features \
+    --target x86_64-pc-windows-gnu
+  CARGO_BUILD_WARNINGS=deny cargo check --locked --workspace --exclude window_zones_settings \
+    --all-targets --all-features --target x86_64-apple-darwin
   "$PYTHON" "$SCRIPT_DIR/clippy-baseline.py" check linux windows macos
 else
   "$PYTHON" "$SCRIPT_DIR/clippy-baseline.py" check
 fi
-cargo test --locked
+cargo test --locked --workspace

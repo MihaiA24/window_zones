@@ -1,11 +1,10 @@
 use std::env;
-use std::fs::{self, File, OpenOptions};
+use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::sync::atomic::{AtomicUsize, Ordering};
 
-use window_zones::{default_config_path, parse_config, starter_config};
+use window_zones::{default_config_path, parse_config, replace_config_file, starter_config};
 
 /// Default modifier chord for the starter config, chosen to avoid the desktop's
 /// own bindings: GNOME uses Ctrl+Alt+arrows for workspaces and Super+arrows
@@ -45,7 +44,7 @@ fn write_starter_config(path: &Path, chord: &str, force: bool) -> Result<InitOut
             .map_err(|error| format!("cannot create {}: {error}", parent.display()))?;
     }
     if force {
-        replace_config(path, contents.as_bytes())
+        replace_config_file(path, contents.as_bytes())
             .map_err(|error| format!("cannot write {}: {error}", path.display()))?;
         return Ok(InitOutcome::Written);
     }
@@ -59,67 +58,6 @@ fn write_starter_config(path: &Path, chord: &str, force: bool) -> Result<InitOut
     file.write_all(contents.as_bytes())
         .map_err(|error| format!("cannot write {}: {error}", path.display()))?;
     Ok(InitOutcome::Written)
-}
-
-fn replace_config(path: &Path, contents: &[u8]) -> io::Result<()> {
-    static NEXT_TEMP: AtomicUsize = AtomicUsize::new(0);
-    let (target, permissions) = match path.canonicalize() {
-        Ok(target) => {
-            if !target.metadata()?.is_file() {
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidInput,
-                    "config must be a regular file",
-                ));
-            }
-            // Replacing the directory entry must not bypass write permission on the config.
-            let permissions = File::options()
-                .write(true)
-                .open(&target)?
-                .metadata()?
-                .permissions();
-            (target, Some(permissions))
-        }
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {
-            if let Ok(link) = fs::read_link(path) {
-                return replace_config(&path.with_file_name(link), contents);
-            }
-            (path.to_owned(), None)
-        }
-        Err(error) => return Err(error),
-    };
-
-    let mut options = OpenOptions::new();
-    options.write(true).create_new(true);
-    #[cfg(unix)]
-    if permissions.is_some() {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600);
-    }
-    let (temporary, mut file) = loop {
-        let id = NEXT_TEMP.fetch_add(1, Ordering::Relaxed);
-        let temporary = target.with_file_name(format!(
-            ".window-zones-init-{}-{id}.tmp",
-            std::process::id()
-        ));
-        match options.open(&temporary) {
-            Ok(file) => break (temporary, file),
-            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
-            Err(error) => return Err(error),
-        }
-    };
-    let staged = (|| {
-        file.write_all(contents)?;
-        if let Some(permissions) = permissions {
-            file.set_permissions(permissions)?;
-        }
-        file.sync_all()
-    })();
-    drop(file);
-    let result = staged.and_then(|()| fs::rename(&temporary, &target));
-    if result.is_err() {
-        let _ = fs::remove_file(&temporary);
-    }
-    result
 }
 
 pub(in crate::application) fn execute_init(

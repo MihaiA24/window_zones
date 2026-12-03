@@ -1,0 +1,20 @@
+[package]
+name = "window_zones_settings"
+version = "0.1.0"
+edition = "2024"
+description = "Settings window for Window Zones bindings and zones."
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+window_zones = { path = "../.." }
+# GPUI and its widget kit change APIs between releases; keep exact pins and
+# upgrade them together on purpose.
+gpui = { package = "gpui-pre", version = "=0.3.15" }
+gpui_platform = { package = "gpui-pre-platform", version = "=0.3.15", features = ["font-kit", "x11", "wayland"] }
+gpui-component = "=0.12.0"
+gpui-kit-assets = "=0.12.0"
+toml_edit = "0.25"

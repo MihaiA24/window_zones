@@ -10,10 +10,10 @@ This is the single command for every check; all three CI jobs (Linux, Windows,
 macOS) run it. What it verifies:
 
 - `cargo fmt --all -- --check` (formatting)
-- `CARGO_BUILD_WARNINGS=deny cargo check --locked --all-targets --all-features`: compiler strict mode. The allow-by-default rustc lints in `Cargo.toml` `[lints.rust]` are turned on, and every warning is an error. Needs Cargo 1.97 or newer.
-- `scripts/clippy-baseline.py check`: Clippy's default and `pedantic` lints (`[lints.clippy]`). It fails on any warning that `clippy-baseline.json` does not record for the platform. Clippy is required, not skipped.
-- Linux only: the same `cargo check` and Clippy baseline for `x86_64-pc-windows-gnu` and `x86_64-apple-darwin`, so Windows and macOS code that the Linux build compiles out fails locally instead of first in CI. `rust-toolchain.toml` installs both targets. Native Windows/macOS behavior still runs only in their CI jobs.
-- `cargo test --locked` (unit + integration + doc tests)
+- `CARGO_BUILD_WARNINGS=deny cargo check --locked --workspace --all-targets --all-features`: compiler strict mode for the App and the settings window (`crates/window_zones_settings`). The allow-by-default rustc lints in `Cargo.toml` `[workspace.lints.rust]` are turned on, and every warning is an error. Needs Cargo 1.97 or newer.
+- `scripts/clippy-baseline.py check`: Clippy's default and `pedantic` lints (`[workspace.lints.clippy]`) for the whole workspace. It fails on any warning that `clippy-baseline.json` does not record for the platform. Clippy is required, not skipped.
+- Linux only: the same `cargo check` and Clippy baseline for `x86_64-pc-windows-gnu` and `x86_64-apple-darwin`, so Windows and macOS code that the Linux build compiles out fails locally instead of first in CI. `rust-toolchain.toml` installs both targets. The Windows check builds the settings window's resources with MinGW `windres`, which runs MinGW `gcc` as its preprocessor (Debian/Ubuntu `gcc-mingw-w64-x86-64-win32`, Arch `mingw-w64-gcc`). The macOS check leaves out the settings window, because GPUI compiles its Metal shaders only on a macOS host; the macOS CI job checks it. Native Windows/macOS behavior still runs only in their CI jobs.
+- `cargo test --locked --workspace` (unit + integration + doc tests)
 - `bash -n` for every `scripts/**/*.sh` file, including sourced smoke modules and shell fixtures
 - `node --check gnome-extension/extension.js`
 - `gjs -m gnome-extension/tests/run.js` (GNOME Companion contract harness, only if `gjs` is installed)

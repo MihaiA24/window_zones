@@ -3,7 +3,7 @@ use std::ffi::OsString;
 use std::fmt;
 use std::fs;
 use std::hash::{DefaultHasher, Hash, Hasher};
-use std::io::{self, BufWriter, Read, Write};
+use std::io::{self, BufWriter, Write};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -13,11 +13,12 @@ use thiserror::Error;
 use crate::actions::Action;
 use crate::config::{
     AppConfig, BindingValidationError, ConfigError, normalize_hotkey, parse_config,
+    read_config_file,
 };
 use crate::dispatcher::{DispatchHotkeyError, dispatch_hotkey};
 use crate::executor::WindowHistory;
 use crate::hotkey_system::{HotkeyEvent, HotkeySystem, HotkeySystemError};
-use crate::logging::{Logger, check_log_path, open_append_log, open_checked};
+use crate::logging::{Logger, check_log_path, open_append_log};
 use crate::window_system::{TransitionMetrics, WindowSystem};
 const CONFIG_DIRECTORY: &str = "window_zones";
 const CONFIG_FILE: &str = "config.toml";
@@ -770,28 +771,10 @@ fn hotkeys_of(config: &AppConfig) -> Vec<String> {
 }
 
 fn read_config(path: &Path) -> Result<Option<String>, ConfigLoadError> {
-    let input = (|| {
-        let mut file = open_checked(path, fs::OpenOptions::new().read(true), |metadata| {
-            if !metadata.is_file() {
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidInput,
-                    "config must be a regular file",
-                ));
-            }
-            Ok(())
-        })?;
-        let mut input = String::new();
-        file.read_to_string(&mut input)?;
-        Ok::<_, io::Error>(input)
-    })();
-    match input {
-        Ok(input) => Ok(Some(input)),
-        Err(source) if source.kind() == io::ErrorKind::NotFound => Ok(None),
-        Err(source) => Err(ConfigLoadError::Read {
-            path: path.to_owned(),
-            source,
-        }),
-    }
+    read_config_file(path).map_err(|source| ConfigLoadError::Read {
+        path: path.to_owned(),
+        source,
+    })
 }
 
 fn parse_config_input(

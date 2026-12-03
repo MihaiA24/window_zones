@@ -31,8 +31,9 @@ pub mod zones;
 
 pub use actions::{Action, Binding, Direction};
 pub use config::{
-    AppConfig, BindingValidationError, ConfigError, parse_config, starter_config,
-    validate_and_normalize_app_config, validate_and_normalize_bindings,
+    AppConfig, BindingValidationError, ConfigError, parse_config, read_config_file,
+    replace_config_file, starter_config, validate_and_normalize_app_config,
+    validate_and_normalize_bindings,
 };
 #[cfg(target_os = "linux")]
 pub use cosmic_integration::{

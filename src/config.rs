@@ -1,10 +1,15 @@
 use std::collections::{BTreeMap, HashSet};
 use std::fmt::Write as _;
+use std::fs::{self, File, OpenOptions};
+use std::io::{self, Read as _, Write as _};
+use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::actions::{Action, Binding};
+use crate::logging::open_checked;
 use crate::zones::{ZoneDefinition, built_in_zone_from_name};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -312,6 +317,110 @@ pub fn starter_config(chord: &str) -> String {
     config.truncate(config.trim_end().len());
     config.push('\n');
     config
+}
+
+/// Reads the config file at `path`; `None` when there is no file.
+///
+/// The type check runs before opening, so a named pipe fails instead of
+/// blocking the reader.
+///
+/// # Errors
+///
+/// Fails when `path` is not a regular file, such as a directory or named pipe,
+/// or cannot be read as UTF-8 text.
+pub fn read_config_file(path: &Path) -> io::Result<Option<String>> {
+    let input = (|| {
+        let mut file = open_checked(path, OpenOptions::new().read(true), |metadata| {
+            if !metadata.is_file() {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "config must be a regular file",
+                ));
+            }
+            Ok(())
+        })?;
+        let mut input = String::new();
+        file.read_to_string(&mut input)?;
+        Ok::<_, io::Error>(input)
+    })();
+    match input {
+        Ok(input) => Ok(Some(input)),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error),
+    }
+}
+
+/// Atomically replaces the config file at `path` with `contents`.
+///
+/// A symlinked config keeps its link and the link's target is replaced. An
+/// existing file keeps its permissions, and replacing it requires write
+/// permission on it. A running App reads either the old or the new file, never
+/// a partial write.
+///
+/// # Errors
+///
+/// Fails when `path` is not a regular file or not writable, or when the staged
+/// copy cannot be written or renamed into place. The original file is unchanged
+/// after a failure.
+pub fn replace_config_file(path: &Path, contents: &[u8]) -> io::Result<()> {
+    static NEXT_TEMP: AtomicUsize = AtomicUsize::new(0);
+    let (target, permissions) = match path.canonicalize() {
+        Ok(target) => {
+            if !target.metadata()?.is_file() {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "config must be a regular file",
+                ));
+            }
+            // Replacing the directory entry must not bypass write permission on the config.
+            let permissions = File::options()
+                .write(true)
+                .open(&target)?
+                .metadata()?
+                .permissions();
+            (target, Some(permissions))
+        }
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            if let Ok(link) = fs::read_link(path) {
+                return replace_config_file(&path.with_file_name(link), contents);
+            }
+            (path.to_owned(), None)
+        }
+        Err(error) => return Err(error),
+    };
+
+    let mut options = OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    if permissions.is_some() {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    let (temporary, mut file) = loop {
+        let id = NEXT_TEMP.fetch_add(1, Ordering::Relaxed);
+        let temporary = target.with_file_name(format!(
+            ".window-zones-config-{}-{id}.tmp",
+            std::process::id()
+        ));
+        match options.open(&temporary) {
+            Ok(file) => break (temporary, file),
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
+            Err(error) => return Err(error),
+        }
+    };
+    let staged = (|| {
+        file.write_all(contents)?;
+        if let Some(permissions) = permissions {
+            file.set_permissions(permissions)?;
+        }
+        file.sync_all()
+    })();
+    drop(file);
+    let result = staged.and_then(|()| fs::rename(&temporary, &target));
+    if result.is_err() {
+        let _ = fs::remove_file(&temporary);
+    }
+    result
 }
 
 #[cfg(test)]

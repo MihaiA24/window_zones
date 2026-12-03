@@ -30,6 +30,7 @@ Maintained source for user-facing verification journeys. `docs/runbooks/testing.
 - [Configuration and atomic reload](configuration.md): discovery/explicit paths, valid replacement, invalid retention, empty/missing configs, restart and disk persistence.
 - [Global hotkeys and dispatch](hotkeys.md): physical accelerators, one-shot/interactive/compositor-bound dispatch, exclusive controller ownership, transactional registration and recovery.
 - [Runtime controls](runtime-controls.md): CLI/TUI/tray lifecycle, initialization, installer/autostart ownership, notifications, session logs and performance logging.
+- [Settings window](settings-window.md): GUI editing of bindings and custom zones, validation, atomic save picked up by a running App, outside-edit and invalid-file refusal, close guard.
 
 ## Not yet mapped
 
@@ -46,3 +47,4 @@ Maintained source for user-facing verification journeys. `docs/runbooks/testing.
 - Native TUI capability refresh on companion loss/recovery, pending hotkey replacement during an outage, and native duplicate-owner recovery. Use the corresponding isolated desktop session and companion.
 - Native Sway/Hyprland dispatch and workspace movement, native desktop notifications, COSMIC multi-output/scaling/XWayland, and Windows/macOS placement and lifecycle including the Windows tray.
 - Seated GNOME/KWin/COSMIC input and AppIndicator pointer interaction. Private GNOME exercises the menu through D-Bus events. Follow the [release runbook](../../../../docs/runbooks/testing.md#v1-verification-matrix) for hardware and permissions; a nested gate does not replace seated proof.
+- The settings window on Wayland, seated desktops, Windows and macOS, including its title-bar close button, which needs client-side decorations. The [settings-window recipe](settings-window.md#driving-it-with-verify) covers only Xvfb without a window manager.
