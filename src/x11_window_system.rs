@@ -8,7 +8,7 @@ pub use hotkeys::X11HotkeySystem;
 use x11rb::connection::Connection;
 use x11rb::errors::ReplyError;
 use x11rb::protocol::ErrorKind;
-use x11rb::protocol::randr::{ConnectionExt as RandrConnectionExt, MonitorInfo};
+use x11rb::protocol::randr::ConnectionExt as RandrConnectionExt;
 use x11rb::protocol::xproto::{self, AtomEnum, ConnectionExt as XProtoConnectionExt, Window};
 use x11rb::rust_connection::RustConnection;
 
@@ -434,40 +434,25 @@ fn collect_displays(
     let root_width = u32::from(geometry.width);
     let root_height = u32::from(geometry.height);
     let struts = collect_struts(conn, root, root_width, root_height)?;
-    let displays: Vec<_> = monitors_reply
+    Ok(monitors_reply
         .monitors
         .into_iter()
         .enumerate()
         .map(|(index, monitor)| {
-            let mut display = monitor_to_display(index, monitor);
-            display.usable_area =
-                usable_area(display.usable_area, root_width, root_height, &struts);
-            display
+            let id = if monitor.name == 0 {
+                format!("x11-monitor-{index}")
+            } else {
+                format!("x11-monitor-{}", monitor.name)
+            };
+            let bounds = Rect::new(
+                i32::from(monitor.x),
+                i32::from(monitor.y),
+                u32::from(monitor.width),
+                u32::from(monitor.height),
+            );
+            DisplayGeometry::new(id, usable_area(bounds, root_width, root_height, &struts))
         })
-        .collect();
-
-    Ok(displays)
-}
-
-fn monitor_to_display(index: usize, monitor: MonitorInfo) -> DisplayGeometry {
-    let id = monitor_id(monitor.name).unwrap_or_else(|| format!("x11-monitor-{index}"));
-    DisplayGeometry::new(
-        id,
-        Rect::new(
-            i32::from(monitor.x),
-            i32::from(monitor.y),
-            u32::from(monitor.width),
-            u32::from(monitor.height),
-        ),
-    )
-}
-
-fn monitor_id(name_atom: xproto::Atom) -> Option<String> {
-    if name_atom == 0 {
-        None
-    } else {
-        Some(format!("x11-monitor-{name_atom}"))
-    }
+        .collect())
 }
 
 fn intern_atom(conn: &RustConnection, name: &str) -> Result<u32, WindowSystemError> {
@@ -559,16 +544,33 @@ fn collect_struts(
     windows.extend(&clients);
     windows.sort_unstable();
     windows.dedup();
+    let partial = intern_atom(conn, "_NET_WM_STRUT_PARTIAL")?;
+    let legacy = intern_atom(conn, "_NET_WM_STRUT")?;
+    // Queue every property-list request before waiting; only docks need eligibility queries.
+    let properties = windows
+        .iter()
+        .map(|&window| conn.list_properties(window))
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|error| {
+            WindowSystemError::Platform(format!("failed to list X11 window properties: {error}"))
+        })?;
     let mut struts = Vec::new();
-    for window in windows {
-        match window_strut(
-            conn,
-            window,
-            clients.contains(&window),
-            current_desktop,
-            root_width,
-            root_height,
-        ) {
+    for (window, properties) in windows.into_iter().zip(properties) {
+        let result = match properties.reply() {
+            Ok(reply) if reply.atoms.contains(&partial) || reply.atoms.contains(&legacy) => {
+                window_strut(
+                    conn,
+                    window,
+                    clients.contains(&window),
+                    current_desktop,
+                    root_width,
+                    root_height,
+                )
+            }
+            Ok(_) => continue,
+            Err(error) => Err(window_reply_error(window, "list window properties", error)),
+        };
+        match result {
             Ok(Some(strut)) => struts.push(strut),
             Ok(None) | Err(WindowSystemError::WindowGone(_)) => {}
             Err(error) => return Err(error),

@@ -53,7 +53,7 @@ Preconditions:
 - Dry-run records a requested rectangle; it never moves an OS window and is not native geometry evidence.
 - The baseline seeds only three built-in zones, no custom zone, and no blank-display/denied adapter condition. `--zone` and `custom` supply zone preconditions; native error preconditions still need real environments. Missing focus/outputs/permissions must be reported, not silently treated as covered.
 - Xvfb may retain an aggregate automatic RandR monitor alongside two logical monitors; inspect assertions rather than assuming physical hardware equivalence.
-- X11 adapter tests cover dock reservation arithmetic and eligibility. `check e2e` does not drive changes to a live dock.
+- X11 adapter tests cover dock reservation arithmetic and eligibility. `check e2e` does not drive live dock changes. On a private X11 display, benchmark repeated real dispatches with many ordinary windows; independently check the placed frame with a partial strut, a legacy strut fallback, and a dock that becomes ineligible. Keep native dispatch timing separate from CLI startup.
 - `kde-live` uses a private virtual framebuffer and bus, not an outer desktop socket. Real accelerator evidence requires the post-injection action plus independent window geometry; compositor debug-log wording is not a placement assertion.
 - KWin's identified-window smoke probe keeps one private D-Bus connection open through enqueue and completion. Require the companion's result along with the independent window observations; geometry alone does not prove which request completed.
 - Placement has no confirmation/cancel dialog; GNOME can animate the transition. Cancel means exiting before dispatch, not interrupting or undoing an already-requested move.
