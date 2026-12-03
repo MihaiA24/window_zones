@@ -30,6 +30,7 @@ pub(crate) struct SettingsWindow {
     /// The loaded config, or why it cannot be edited.
     document: Result<ConfigDocument, String>,
     page: usize,
+    close_confirmation_open: bool,
 }
 
 impl SettingsWindow {
@@ -39,6 +40,7 @@ impl SettingsWindow {
             path,
             document,
             page: 0,
+            close_confirmation_open: false,
         }
     }
 
@@ -67,8 +69,8 @@ impl SettingsWindow {
     /// Whether the window may close now. With unsaved changes it asks what to do with them instead.
     pub(crate) fn may_close(&mut self, window: &mut Window, cx: &mut Context<'_, Self>) -> bool {
         let dirty = self.document.as_ref().is_ok_and(ConfigDocument::is_dirty);
-        if dirty {
-            window.close_all_dialogs(cx);
+        if dirty && !self.close_confirmation_open {
+            self.close_confirmation_open = true;
             confirm_close(cx.entity(), window, cx);
         }
         !dirty
@@ -397,17 +399,25 @@ impl Render for SettingsWindow {
 fn confirm_close(settings: Entity<SettingsWindow>, window: &mut Window, cx: &mut App) {
     window.open_dialog(cx, move |dialog, _, _| {
         let settings = settings.clone();
+        let dismissed = settings.clone();
+        let keep_editing = settings.clone();
         dialog
             .title("Discard unsaved changes?")
             .w(px(480.))
+            .on_close(move |_, _, cx| {
+                dismissed.update(cx, |settings, _| settings.close_confirmation_open = false);
+            })
             .child("Your edits are not in the config file yet.")
             .footer(
                 DialogFooter::new()
-                    .child(
-                        Button::new("keep-editing")
-                            .label("Keep editing")
-                            .on_click(|_, window, cx| window.close_dialog(cx)),
-                    )
+                    .child(Button::new("keep-editing").label("Keep editing").on_click(
+                        move |_, window, cx| {
+                            keep_editing.update(cx, |settings, _| {
+                                settings.close_confirmation_open = false;
+                            });
+                            window.close_dialog(cx);
+                        },
+                    ))
                     .child(
                         Button::new("discard")
                             .danger()
@@ -419,7 +429,11 @@ fn confirm_close(settings: Entity<SettingsWindow>, window: &mut Window, cx: &mut
                             .primary()
                             .label("Save and close")
                             .on_click(move |_, window, cx| {
-                                if settings.update(cx, |settings, cx| settings.save(window, cx)) {
+                                let saved = settings.update(cx, |settings, cx| {
+                                    settings.close_confirmation_open = false;
+                                    settings.save(window, cx)
+                                });
+                                if saved {
                                     window.remove_window();
                                 } else {
                                     window.close_dialog(cx);

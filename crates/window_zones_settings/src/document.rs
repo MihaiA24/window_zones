@@ -8,7 +8,7 @@
 use std::fmt;
 use std::fs;
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use toml_edit::{
     Array, ArrayOfTables, Decor, DocumentMut, InlineTable, Item, RawString, Table, TableLike, Value,
@@ -20,6 +20,7 @@ use window_zones::{
 
 pub(crate) struct ConfigDocument {
     path: PathBuf,
+    target: PathBuf,
     /// The file content when it was loaded or last saved; `None` when there was no file.
     on_disk: Option<String>,
     document: DocumentMut,
@@ -109,12 +110,14 @@ pub(crate) enum Edit {
 impl ConfigDocument {
     /// Reads `path`; a missing file is an empty config that saving creates.
     pub(crate) fn load(path: PathBuf) -> Result<Self, LoadError> {
-        let on_disk = read_config_file(&path).map_err(LoadError::Read)?;
+        let target = config_target(&path).map_err(LoadError::Read)?;
+        let on_disk = read_config_file(&target).map_err(LoadError::Read)?;
         let text = on_disk.as_deref().unwrap_or_default();
         let config = parse_config(text).map_err(LoadError::Invalid)?;
         let document = text.parse::<DocumentMut>().map_err(LoadError::Toml)?;
         Ok(Self {
             path,
+            target,
             on_disk,
             document,
             config,
@@ -134,7 +137,11 @@ impl ConfigDocument {
     pub(crate) fn apply(&mut self, edit: Edit) -> Result<(), EditError> {
         let mut document = self.document.clone();
         match edit {
-            Edit::PutBinding { index, binding } => put_binding(&mut document, index, &binding),
+            Edit::PutBinding { index, binding } => {
+                let action_changed =
+                    index.is_none_or(|index| self.config.bindings[index].action != binding.action);
+                put_binding(&mut document, index, &binding, action_changed);
+            }
             Edit::RemoveBinding(index) => remove_binding(&mut document, index),
             Edit::PutZone {
                 previous,
@@ -195,21 +202,43 @@ impl ConfigDocument {
 
     /// Writes the document unless the file changed since it was loaded or saved.
     pub(crate) fn save(&mut self) -> Result<(), SaveError> {
-        if read_config_file(&self.path)? != self.on_disk {
+        // Check the requested path, but write to the target we checked.
+        if config_target(&self.path)? != self.target
+            || read_config_file(&self.target)? != self.on_disk
+        {
             return Err(SaveError::ChangedOnDisk);
         }
         let text = self.document.to_string();
         if let Some(parent) = self
-            .path
+            .target
             .parent()
             .filter(|parent| !parent.as_os_str().is_empty())
         {
             fs::create_dir_all(parent)?;
         }
-        replace_config_file(&self.path, text.as_bytes())?;
+        replace_config_file(&self.target, text.as_bytes())?;
         self.on_disk = Some(text);
         self.dirty = false;
         Ok(())
+    }
+}
+
+/// Resolves links even for a missing config, which the editor can create.
+fn config_target(path: &Path) -> io::Result<PathBuf> {
+    match path.canonicalize() {
+        Ok(target) => Ok(target),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            if let Ok(link) = fs::read_link(path) {
+                return config_target(&path.with_file_name(link));
+            }
+            let name = path.file_name().ok_or(error)?;
+            let parent = path
+                .parent()
+                .filter(|parent| !parent.as_os_str().is_empty())
+                .unwrap_or_else(|| Path::new("."));
+            Ok(config_target(parent)?.join(name))
+        }
+        Err(error) => Err(error),
     }
 }
 
@@ -271,7 +300,12 @@ fn key_comments(decor: &Decor) -> Option<&str> {
         .filter(|prefix| prefix.contains('\n'))
 }
 
-fn put_binding(document: &mut DocumentMut, index: Option<usize>, binding: &Binding) {
+fn put_binding(
+    document: &mut DocumentMut,
+    index: Option<usize>,
+    binding: &Binding,
+    action_changed: bool,
+) {
     let bindings = bindings_mut(document);
     let table = if let Some(index) = index {
         bindings.get_mut(index)
@@ -280,8 +314,19 @@ fn put_binding(document: &mut DocumentMut, index: Option<usize>, binding: &Bindi
         bindings.get_mut(bindings.len() - 1)
     }
     .expect("binding indexes come from the current config");
-    table.insert("hotkey", toml_edit::value(binding.hotkey.trim()));
-    table.insert("action", toml_edit::value(action_table(&binding.action)));
+    let hotkey = binding.hotkey.trim();
+    if let Some(current) = table.get_mut("hotkey").and_then(Item::as_value_mut) {
+        if current.as_str() != Some(hotkey) {
+            let mut replacement = Value::from(hotkey);
+            *replacement.decor_mut() = std::mem::take(current.decor_mut());
+            *current = replacement;
+        }
+    } else {
+        table.insert("hotkey", toml_edit::value(hotkey));
+    }
+    if action_changed {
+        table.insert("action", toml_edit::value(action_table(&binding.action)));
+    }
 }
 
 fn remove_binding(document: &mut DocumentMut, index: usize) {
@@ -773,5 +818,76 @@ mod tests {
         assert!(matches!(conflict, Err(SaveError::ChangedOnDisk)));
         assert_eq!(kept, "# edited by hand\n");
         assert!(document.is_dirty());
+    }
+
+    #[test]
+    fn hotkey_edit_preserves_the_action_subtable_and_comments() {
+        let directory = temp_dir("hotkey-only");
+        let path = directory.join("config.toml");
+        let original = "\
+[[bindings]]
+hotkey = 'Alt+A' # hotkey comment
+
+# action comment
+[bindings.action]
+type = 'center' # type comment
+";
+        fs::write(&path, original).unwrap();
+        let mut document = ConfigDocument::load(path.clone()).unwrap();
+        document
+            .apply(Edit::PutBinding {
+                index: Some(0),
+                binding: Binding {
+                    hotkey: "Alt+B".into(),
+                    action: Action::Center {},
+                },
+            })
+            .unwrap();
+        document.save().unwrap();
+        let saved = fs::read_to_string(path).unwrap();
+        fs::remove_dir_all(directory).unwrap();
+
+        assert_eq!(saved, original.replace("'Alt+A'", "\"Alt+B\""));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn save_refuses_retargeted_links_even_with_identical_or_missing_contents() {
+        use std::os::unix::fs::symlink;
+
+        for contents in [Some("# identical config\n"), None] {
+            let directory = temp_dir("retarget");
+            let first = directory.join("first.toml");
+            let second = directory.join("second.toml");
+            let link = directory.join("link.toml");
+            if let Some(contents) = contents {
+                fs::write(&first, contents).unwrap();
+                fs::write(&second, contents).unwrap();
+            }
+            symlink("first.toml", &link).unwrap();
+            let edit = Edit::PutBinding {
+                index: None,
+                binding: Binding {
+                    hotkey: "Alt+C".into(),
+                    action: Action::Center {},
+                },
+            };
+            let mut document = ConfigDocument::load(link.clone()).unwrap();
+            document.apply(edit.clone()).unwrap();
+            fs::remove_file(&link).unwrap();
+            symlink("second.toml", &link).unwrap();
+
+            assert!(matches!(document.save(), Err(SaveError::ChangedOnDisk)));
+            assert!(document.is_dirty());
+            assert_eq!(fs::read_to_string(&first).ok().as_deref(), contents);
+            assert_eq!(fs::read_to_string(&second).ok().as_deref(), contents);
+
+            let mut reloaded = ConfigDocument::load(link.clone()).unwrap();
+            reloaded.apply(edit).unwrap();
+            reloaded.save().unwrap();
+            assert!(fs::read_to_string(second).unwrap().contains("Alt+C"));
+            assert_eq!(fs::read_link(link).unwrap(), PathBuf::from("second.toml"));
+            fs::remove_dir_all(directory).unwrap();
+        }
     }
 }

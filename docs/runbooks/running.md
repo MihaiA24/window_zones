@@ -91,12 +91,13 @@ cargo run --release -p window_zones_settings -- --config PATH  # another file
   previous bindings and reports the error. Comments and the entries you did not
   change keep their text.
 - **Save** refuses to overwrite a file that changed on disk after the window read
-  it. It checks just before writing, so a program that saves in that same instant
-  can still lose its edit. **Reload** reads the file again and drops unsaved
-  changes. A file the App would reject shows its error instead; fix it in a text
-  editor, then Reload.
+  it, or to follow a config symlink that was redirected in the meantime. It checks
+  just before writing, so a program that saves in that same instant can still
+  lose its edit. **Reload** reads the file again and drops unsaved changes.
+  A file the App would reject shows its error instead; fix it in a text editor,
+  then Reload.
 - Closing the window with unsaved changes asks whether to keep editing, discard
-  them or save them first.
+  them or save them first. **Keep editing** leaves any open form intact.
 
 ## Directional half placement
 
